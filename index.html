@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Aguaruta</title>
-<meta name="claude:search" content="Prototipo de aplicación web para pedir agua potable por camión cisterna con pago adelantado. Las familias piden litros y limpieza de cilindro sobre un mapa de cobertura; el distribuidor fija tarifas, valida pedidos, programa entregas, ordena la ruta por cercanía y descarga reportes en PDF. También conocida como app de reparto de agua, gestión de cisternas o pedidos de agua por sector.">
+<meta name="claude:search" content="Prototipo de aplicación web para pedir agua potable por camión cisterna con pago adelantado. Con inicio de sesión y cuentas de prueba, las familias piden litros y limpieza de cilindro sobre un mapa de cobertura; el distribuidor fija tarifas, valida pedidos, programa entregas, ordena la ruta por cercanía y descarga reportes en PDF. También conocida como app de reparto de agua, gestión de cisternas o pedidos de agua por sector.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -18,7 +18,7 @@
   --map-bg:#e4eee9; --zone-fill:#f6faf7; --zone-line:#9fbcb3; --road:#cfdcd6;
   --font-display:'Bricolage Grotesque',system-ui,sans-serif;
   --font-body:'Public Sans',system-ui,-apple-system,'Segoe UI',sans-serif;
-  --radius:10px;
+  --radius:14px;
   color-scheme:light;
 }
 @media (prefers-color-scheme: dark){
@@ -200,23 +200,158 @@ tfoot td{font-weight:700;background:var(--paper)}
 .footer{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;color:var(--muted);font-size:.82rem;border-top:1px solid var(--line);padding-top:14px}
 .link{background:none;border:0;color:var(--water);cursor:pointer;text-decoration:underline;padding:0}
 @media (prefers-reduced-motion:no-preference){.btn,.chip,.opt{transition:background-color .15s,border-color .15s}}
+/* ===== Rediseño v2: acceso, portadas de sección, estados visuales ===== */
+:root{--hero:#0b3c4d;--hero-soft:#14566b;--hero-text:#bfe3ee;--shadow:0 1px 2px rgba(11,60,77,.06),0 8px 22px rgba(11,60,77,.08)}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--hero:#0a2a35;--hero-soft:#124252;--hero-text:#a9d3e0;--shadow:0 1px 2px rgba(0,0,0,.35),0 8px 22px rgba(0,0,0,.28)}}
+:root[data-theme="dark"]{--hero:#0a2a35;--hero-soft:#124252;--hero-text:#a9d3e0;--shadow:0 1px 2px rgba(0,0,0,.35),0 8px 22px rgba(0,0,0,.28)}
+.card,.order,.kpi,.stop,.mapwrap,.tablewrap,.feat,.how>div{box-shadow:var(--shadow)}
+.top{padding:10px 20px}
+.who{display:flex;align-items:center;gap:10px}
+.who .nm{line-height:1.2;text-align:right;font-weight:600}
+.who .nm small{display:block;color:var(--muted);font-weight:500;font-size:.75rem}
+.avatar{width:38px;height:38px;border-radius:50%;background:var(--water);color:var(--water-ink);display:grid;place-items:center;font-weight:700;font-family:var(--font-display)}
+@media (max-width:560px){.who .nm{display:none}}
+.tabs{padding:0 16px}
+.tabs svg{width:18px;height:18px;flex:none}
+.tabs button{padding:13px 14px}
+.tabs button:hover{color:var(--ink)}
+
+/* Acceso */
+.auth{min-height:100%;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr)}
+.auth-hero{background:var(--hero);color:#fff;padding:44px 56px 0;display:flex;flex-direction:column;gap:26px;overflow:hidden}
+.auth-hero .brand{color:#fff}
+.auth-hero .brand svg path:first-child{fill:#4db8dd}
+.auth-hero .brand svg path:last-child{stroke:var(--hero)}
+.auth-hero h1{font-size:clamp(2.1rem,4vw,3.3rem);font-weight:700;max-width:13ch;color:#fff}
+.auth-hero p{color:var(--hero-text);max-width:46ch;font-size:1.05rem}
+.auth-points{display:flex;flex-direction:column;gap:12px;padding:0;margin:4px 0 0;list-style:none}
+.auth-points li{display:flex;gap:12px;align-items:center}
+.auth-points i{width:30px;height:30px;border-radius:50%;background:var(--hero-soft);display:grid;place-items:center;flex:none;color:#4db8dd}
+.auth-points svg{width:16px;height:16px}
+.auth-art{margin-top:auto}
+.auth-art svg,.hero .art svg{width:100%;height:auto;display:block}
+.auth-panel{display:grid;place-items:center;padding:32px 20px;background:var(--paper)}
+.auth-card{width:100%;max-width:430px;display:flex;flex-direction:column;gap:16px;background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:26px;box-shadow:var(--shadow)}
+.auth-card h2{font-size:1.7rem}
+.seg{display:grid;grid-template-columns:1fr 1fr;background:var(--paper);border:1px solid var(--line);border-radius:999px;padding:4px}
+.seg button{border:0;background:transparent;padding:9px;border-radius:999px;font-weight:700;cursor:pointer;color:var(--muted)}
+.seg button[aria-selected="true"]{background:var(--surface);color:var(--ink);box-shadow:var(--shadow)}
+.auth-card form{display:flex;flex-direction:column;gap:12px}
+.btn.wide{width:100%;padding:12px 16px;font-size:1rem}
+.demo{border-top:1px dashed var(--line);padding-top:14px;display:flex;flex-direction:column;gap:8px}
+.demo .chip{display:flex;justify-content:space-between;align-items:center;border-radius:10px;padding:9px 12px;text-align:left;width:100%}
+.demo .chip span{font-weight:500;color:var(--muted);font-size:.82rem}
+@media (max-width:860px){.auth{grid-template-columns:minmax(0,1fr)}.auth-hero{padding:26px 20px 0}.auth-hero h1{max-width:none}.auth-points,.auth-art{display:none}.auth-hero{padding-bottom:26px}}
+
+.auth-hero h1+p{margin-top:14px}
+.auth-card h2+p{margin-top:4px}
+/* Portadas de sección */
+.hero{background:var(--hero);color:#fff;border-radius:20px;padding:28px 30px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,280px);gap:18px;align-items:center;overflow:hidden;box-shadow:var(--shadow)}
+.hero h2{color:#fff;font-size:2rem}
+.hero p{color:var(--hero-text);max-width:54ch;margin-top:8px}
+.hero .btn{border-color:transparent}
+.hero .btn.primary{background:var(--sun);color:#1b1300}
+.hero .btn.ghost{background:transparent;color:#fff;border-color:#ffffff55}
+@media (max-width:700px){.hero{grid-template-columns:minmax(0,1fr);padding:22px}.hero .art{display:none}}
+.feats{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
+.feat{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:14px;display:flex;gap:12px;align-items:center}
+.fi{width:42px;height:42px;border-radius:12px;background:var(--water-soft);color:var(--water);display:grid;place-items:center;flex:none}
+.fi svg{width:22px;height:22px}
+.feat small{color:var(--muted);font-weight:600;display:block}
+.feat b{font-family:var(--font-display);font-size:1.3rem}
+.how{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.how>div{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:16px;display:flex;flex-direction:column;gap:6px}
+.how .n{width:30px;height:30px;border-radius:50%;background:var(--sun);color:#1b1300;display:grid;place-items:center;font-weight:700}
+.how b{font-family:var(--font-display);font-size:1.05rem}
+.how span{color:var(--muted);font-size:.9rem}
+@media (max-width:700px){.how{grid-template-columns:minmax(0,1fr)}}
+button.kpi{font:inherit;color:inherit;text-align:left;cursor:pointer;width:100%}
+button.kpi:hover{border-color:var(--water)}
+.mini{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.mini:last-child{border-bottom:0}
+.mini small{display:block;color:var(--muted)}
+
+/* Línea de estado del pedido */
+.steps{display:flex;align-items:flex-start;list-style:none;margin:6px 0 2px;padding:0;width:100%}
+.steps li{flex:1;display:flex;flex-direction:column;align-items:center;gap:5px;font-size:.8rem;color:var(--muted);position:relative;text-align:center;min-width:0}
+.steps li::before{content:"";width:18px;height:18px;border-radius:50%;background:var(--surface);border:3px solid var(--line);z-index:1}
+.steps li::after{content:"";position:absolute;top:8px;left:calc(-50% + 9px);right:calc(50% + 9px);height:3px;background:var(--line)}
+.steps li:first-child::after{display:none}
+.steps li.done{color:var(--ink);font-weight:600}
+.steps li.done::before,.steps li.done::after{background:var(--water);border-color:var(--water)}
+.steps li.done::after{border:0}
+.steps li.good::before,.steps li.good::after{background:var(--good);border-color:var(--good)}
+.steps li.bad{color:var(--bad);font-weight:600}
+.steps li.bad::before,.steps li.bad::after{background:var(--bad);border-color:var(--bad)}
+.steps li small{font-weight:500;color:var(--muted)}
+.order{transition:box-shadow .15s}
+@media (prefers-reduced-motion:no-preference){.order:hover{box-shadow:0 2px 4px rgba(11,60,77,.08),0 12px 28px rgba(11,60,77,.12)}}
 </style>
 </head>
 <body>
 
-<header class="top">
+<div class="auth" id="auth" hidden>
+  <section class="auth-hero">
+    <div class="brand">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3C16 3 6 14.5 6 20.5a10 10 0 0 0 20 0C26 14.5 16 3 16 3z" fill="var(--water)"/><path d="M11 21a5 5 0 0 0 5 5" stroke="var(--water-ink)" stroke-width="2" fill="none" stroke-linecap="round"/></svg>
+      <span>Aguaruta</span>
+    </div>
+    <div>
+      <h1>Agua potable a tu puerta, sin vueltas</h1>
+      <p>Pide por litros, paga por adelantado y recibe la cisterna el día acordado. El distribuidor ordena la ruta por cercanía para llegar más rápido.</p>
+    </div>
+    <ul class="auth-points">
+      <li><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg></i>Calculas el total al instante</li>
+      <li><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg></i>Sigues tu pedido hasta la entrega</li>
+      <li><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg></i>Limpieza del cilindro si la necesitas</li>
+    </ul>
+    <div class="auth-art" id="auth-art"></div>
+  </section>
+  <section class="auth-panel">
+    <div class="auth-card">
+      <div><h2>Bienvenido</h2><p class="muted">Ingresa para pedir agua o administrar el reparto.</p></div>
+      <div class="seg" role="tablist" aria-label="Acceso">
+        <button type="button" role="tab" id="au-tab-in" aria-selected="true">Ingresar</button>
+        <button type="button" role="tab" id="au-tab-up" aria-selected="false">Crear cuenta</button>
+      </div>
+      <form id="form-in" novalidate>
+        <div class="field"><label for="au-user">Celular o usuario</label><input id="au-user" autocomplete="username" placeholder="Ej. 987654321"></div>
+        <div class="field"><label for="au-pass">Contraseña</label><input id="au-pass" type="password" autocomplete="current-password" placeholder="Tu contraseña"></div>
+        <div class="err" id="au-err-in" role="alert"></div>
+        <button class="btn primary wide" type="submit">Ingresar</button>
+      </form>
+      <form id="form-up" hidden novalidate>
+        <div class="field"><label for="up-nombre">Nombre completo</label><input id="up-nombre" autocomplete="name" placeholder="Ej. Rosa Quispe Huamán"></div>
+        <div class="field"><label for="up-tel">Celular</label><input id="up-tel" inputmode="numeric" autocomplete="tel" placeholder="9 dígitos, empieza con 9"></div>
+        <div class="row">
+          <div class="field"><label for="up-pass">Contraseña</label><input id="up-pass" type="password" autocomplete="new-password" placeholder="Mínimo 6 caracteres"></div>
+          <div class="field"><label for="up-pass2">Repetir contraseña</label><input id="up-pass2" type="password" autocomplete="new-password"></div>
+        </div>
+        <div class="err" id="au-err-up" role="alert"></div>
+        <button class="btn primary wide" type="submit">Crear cuenta de poblador</button>
+      </form>
+      <div class="demo">
+        <span class="lbl">Cuentas de prueba, contraseña <b>agua2026</b></span>
+        <button class="chip" type="button" data-demo="987654321">Entrar como poblador <span>987654321</span></button>
+        <button class="chip" type="button" data-demo="distribuidor">Entrar como distribuidor <span>distribuidor</span></button>
+      </div>
+    </div>
+  </section>
+</div>
+
+<header class="top" id="top" hidden>
   <div class="brand">
     <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3C16 3 6 14.5 6 20.5a10 10 0 0 0 20 0C26 14.5 16 3 16 3z" fill="var(--water)"/><path d="M11 21a5 5 0 0 0 5 5" stroke="var(--water-ink)" stroke-width="2" fill="none" stroke-linecap="round"/></svg>
     <span>Aguaruta</span>
   </div>
-  <div class="role" role="group" aria-label="Rol de uso">
-    <button id="role-poblador" type="button" aria-pressed="true">Soy poblador</button>
-    <button id="role-distribuidor" type="button" aria-pressed="false">Soy distribuidor</button>
-  </div>
+  <div class="who" id="who"></div>
 </header>
-<nav class="tabs" id="tabs" aria-label="Secciones"></nav>
+<nav class="tabs" id="tabs" aria-label="Secciones" hidden></nav>
 
-<main>
+<main id="main" hidden>
+
+<section class="view" id="v-inicio" hidden></section>
+<section class="view" id="v-resumen" hidden></section>
 
 <!-- ===================== POBLADOR: SOLICITAR ===================== -->
 <section class="view" id="v-solicitar" hidden>
@@ -245,7 +380,7 @@ tfoot td{font-weight:700;background:var(--paper)}
         <h3><span class="step">1</span>Tus datos y los de tu familia</h3>
         <div class="row">
           <div class="field"><label for="p-nombre">Nombre del jefe o jefa de hogar</label><input id="p-nombre" autocomplete="name" placeholder="Ej. Rosa Quispe Huamán"><div class="err" id="e-p-nombre"></div></div>
-          <div class="field"><label for="p-tel">Celular</label><input id="p-tel" inputmode="numeric" autocomplete="tel" placeholder="9 dígitos, empieza con 9"><div class="err" id="e-p-tel"></div></div>
+          <div class="field"><label for="p-tel">Celular</label><input id="p-tel" inputmode="numeric" autocomplete="tel" readonly aria-readonly="true" title="Es el celular de tu cuenta"><div class="err" id="e-p-tel"></div></div>
         </div>
         <div class="row">
           <div class="field"><label for="p-contacto">Familiar de contacto</label><input id="p-contacto" placeholder="Nombre y parentesco"><div class="err" id="e-p-contacto"></div></div>
@@ -310,15 +445,11 @@ tfoot td{font-weight:700;background:var(--paper)}
   <div class="head">
     <div>
       <h2>Mis pedidos</h2>
-      <p>Busca por tu celular o por el código del pedido para ver si fue aceptado y cuándo llega el camión.</p>
+      <p>Aquí ves si tu pedido fue aceptado o rechazado, y cuándo llega el camión.</p>
     </div>
+    <button class="btn primary" type="button" data-go="solicitar">Pedir agua</button>
   </div>
-  <div class="card">
-    <div class="row">
-      <div class="field"><label for="mp-q">Celular o código</label><input id="mp-q" placeholder="Ej. 987654321 o AG-005"></div>
-      <div class="field"><span class="lbl">&nbsp;</span><div class="btns"><button class="btn primary" type="button" id="mp-buscar">Buscar</button><button class="btn" type="button" id="mp-demo">Usar celular de ejemplo</button></div></div>
-    </div>
-  </div>
+  <div class="chips" id="mp-chips" role="group" aria-label="Filtrar por estado"></div>
   <div class="list" id="mp-list"></div>
 </section>
 
@@ -431,7 +562,7 @@ tfoot td{font-weight:700;background:var(--paper)}
 
 </main>
 
-<div class="footer" style="max-width:1180px;margin:0 auto 24px;padding:14px 16px 0">
+<div class="footer" id="foot" hidden style="max-width:1180px;margin:0 auto 24px;padding:14px 16px 0">
   <span>Prototipo funcional. Los datos se guardan solo en este navegador y los pagos no se procesan de verdad.</span>
   <button class="link" type="button" id="reset">Restablecer datos de ejemplo</button>
 </div>
@@ -567,7 +698,7 @@ function seed() {
     tarifas: {precio: 0.015, mant: 40, desde: ago(50)},
     tarifaLog: [{desde: ago(130), precio: 0.014, mant: 35}, {desde: ago(50), precio: 0.015, mant: 40}],
     config: {cap: 10000, vel: 22, parada: 8, lpm: 300, pago: 'Yape o Plin: 900 123 456\nBCP cuenta corriente: 194-1234567-0-12\nTitular: Distribuidora de Agua Aguaruta'},
-    pedidos, session: {tel: ''}, ui: {role: 'poblador'}
+    pedidos, users: [], auth: null, session: {tel: ''}, ui: {role: 'poblador'}
   };
 }
 function load() {
@@ -597,36 +728,51 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('modal'
 
 /* ============================== Navegación por rol ============================== */
 const TABS = {
-  poblador: [['solicitar', 'Solicitar agua'], ['mis-pedidos', 'Mis pedidos']],
-  distribuidor: [['pedidos', 'Pedidos'], ['ruta', 'Ruta de entrega'], ['tarifas', 'Tarifas'], ['reportes', 'Reportes']]
+  poblador: [['inicio', 'Inicio'], ['solicitar', 'Solicitar agua'], ['mis-pedidos', 'Mis pedidos']],
+  distribuidor: [['resumen', 'Resumen'], ['pedidos', 'Pedidos'], ['ruta', 'Ruta de entrega'], ['tarifas', 'Tarifas'], ['reportes', 'Reportes']]
 };
-const roleOf = v => TABS.poblador.some(t => t[0] === v) ? 'poblador' : 'distribuidor';
+const VIEWS = ['inicio', 'solicitar', 'mis-pedidos', 'resumen', 'pedidos', 'ruta', 'tarifas', 'reportes'];
+const ICON = {
+  'inicio': '<path d="M3 11l9-8 9 8M5 10v10h14V10"/>',
+  'solicitar': '<path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/>',
+  'mis-pedidos': '<path d="M9 4h6v3H9zM7 6H5v15h14V6h-2M9 12h6M9 16h6"/>',
+  'resumen': '<rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/>',
+  'pedidos': '<path d="M3 13l3-8h12l3 8v6H3zM3 13h5l1 3h6l1-3h5"/>',
+  'ruta': '<circle cx="6" cy="19" r="2"/><circle cx="18" cy="5" r="2"/><path d="M8 19h6a3 3 0 0 0 0-6h-4a3 3 0 0 1 0-6h6"/>',
+  'tarifas': '<path d="M3 12V3h9l9 9-9 9z"/><circle cx="7.5" cy="7.5" r="1.2"/>',
+  'reportes': '<path d="M4 20V4M4 20h16M8 16v-5M13 16V8M18 16v-3"/>',
+  'camion': '<path d="M2 6h11v11H2zM13 10h4l4 4v3h-8M6 19a2 2 0 1 0 0 .01M17 19a2 2 0 1 0 0 .01"/>',
+  'agua': '<path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/>',
+  'etiqueta': '<path d="M3 12V3h9l9 9-9 9z"/><circle cx="7.5" cy="7.5" r="1.2"/>',
+  'mapa': '<path d="M9 4l6 2 5-2v14l-5 2-6-2-5 2V6zM9 4v14M15 6v14"/>'
+};
+const ic = k => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ICON[k] + '</svg>';
+const TRUCK = '<svg viewBox="0 0 340 170" role="img" aria-label="Camión cisterna repartiendo agua"><path d="M0 150c28-10 50 10 80 0s52-10 80 0 52 10 80 0 52-10 80 0 20 4 20 4v20H0z" fill="#14566b" opacity=".55"/><path d="M0 158c30-8 52 8 84 0s52-8 84 0 52 8 84 0 52-8 84 0v12H0z" fill="#4db8dd" opacity=".35"/><rect x="22" y="40" width="176" height="72" rx="36" fill="#4db8dd"/><rect x="40" y="50" width="140" height="12" rx="6" fill="#bfe9f6" opacity=".6"/><circle cx="110" cy="40" r="9" fill="#2c97bd"/><rect x="16" y="108" width="262" height="12" rx="4" fill="#e8f4f7"/><path d="M200 108V64h40l32 30v14z" fill="#e8a317"/><path d="M210 72h26l20 20h-46z" fill="#d6f0f7"/><rect x="268" y="100" width="14" height="8" rx="2" fill="#fff6d6"/><g fill="#0b2530" stroke="#e8f4f7" stroke-width="3"><circle cx="62" cy="124" r="16"/><circle cx="110" cy="124" r="16"/><circle cx="232" cy="124" r="16"/></g><g fill="#e8f4f7"><circle cx="62" cy="124" r="5"/><circle cx="110" cy="124" r="5"/><circle cx="232" cy="124" r="5"/></g><path d="M12 96h12v8H12z" fill="#e8f4f7"/><path d="M8 112c-4 8-4 12 0 14 4-2 4-6 0-14zM18 122c-3 6-3 9 0 10 3-1 3-4 0-10z" fill="#4db8dd"/></svg>';
 let current = '';
 function go(v) { try { location.hash = v; } catch (e) {} show(v); }
 function show(v) {
-  const all = TABS.poblador.concat(TABS.distribuidor).map(t => t[0]);
-  if (!all.includes(v)) v = TABS[S.ui.role || 'poblador'][0][0];
-  current = v;
-  const role = roleOf(v); S.ui.role = role; save();
-  $('role-poblador').setAttribute('aria-pressed', role === 'poblador');
-  $('role-distribuidor').setAttribute('aria-pressed', role === 'distribuidor');
-  all.forEach(n => { $('v-' + n).hidden = n !== v; });
-  renderTabs(); renderView();
+  const role = S.ui.role, allowed = TABS[role].map(t => t[0]);
+  if (!allowed.includes(v)) v = allowed[0];
+  current = v; save();
+  VIEWS.forEach(n => { $('v-' + n).hidden = n !== v; });
+  renderTabs(); renderView(); window.scrollTo(0, 0);
 }
 function renderTabs() {
   const pend = S.pedidos.filter(o => o.estado === 'pendiente').length;
   $('tabs').innerHTML = TABS[S.ui.role].map(t =>
-    '<button type="button" data-go="' + t[0] + '"' + (t[0] === current ? ' aria-current="page"' : '') + '>' + t[1] +
+    '<button type="button" data-go="' + t[0] + '"' + (t[0] === current ? ' aria-current="page"' : '') + '>' + ic(t[0]) + '<span>' + t[1] + '</span>' +
     (t[0] === 'pedidos' && pend ? '<span class="count" title="Pedidos por validar">' + pend + '</span>' : '') + '</button>').join('');
 }
 function renderView() {
-  ({solicitar: renderSolicitar, 'mis-pedidos': renderMis, pedidos: renderPedidos, ruta: renderRuta, tarifas: renderTarifas, reportes: renderReportes})[current]();
+  ({inicio: renderInicio, solicitar: renderSolicitar, 'mis-pedidos': renderMis, resumen: renderResumen, pedidos: renderPedidos, ruta: renderRuta, tarifas: renderTarifas, reportes: renderReportes})[current]();
 }
 function refresh() { renderTabs(); renderView(); }
-$('tabs').addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b) go(b.dataset.go); });
-$('role-poblador').addEventListener('click', () => go('solicitar'));
-$('role-distribuidor').addEventListener('click', () => go('pedidos'));
-window.addEventListener('hashchange', () => { const v = location.hash.slice(1); if (v && v !== current) show(v); });
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-go]'); if (!b || !S || !S.auth) return;
+  if (b.dataset.pf) filtro = b.dataset.pf;
+  go(b.dataset.go);
+});
+window.addEventListener('hashchange', () => { const v = location.hash.slice(1); if (S && S.auth && v && v !== current) show(v); });
 
 /* ============================== POBLADOR: solicitar ============================== */
 const LT_CHIPS = [500, 1000, 2000, 3000, 5000];
@@ -668,7 +814,9 @@ function updateResumen() {
   document.querySelectorAll('#lt-chips .chip').forEach(b => b.setAttribute('aria-pressed', String(parseInt(b.dataset.lt, 10) === litros)));
   $('p-litros').max = S.config.cap;
 }
+function prefill() { const u = me(); if (u && u.role === 'poblador') { if (!$('p-nombre').value) $('p-nombre').value = u.nombre; $('p-tel').value = u.tel; } }
 function renderSolicitar() {
+  prefill();
   $('pay-info').innerHTML = '<b>Paga primero, luego registra el pedido.</b><br>' + esc(S.config.pago).replace(/\n/g, '<br>');
   updateResumen(); drawPob();
 }
@@ -727,18 +875,18 @@ $('form-sol').addEventListener('submit', ev => {
     x: v.pin.x, y: v.pin.y, zona: zoneAt(v.pin.x, v.pin.y).id,
     litros: v.litros, serv: v.serv, tarifa: t, total: c.total, agua: c.agua, limp: c.limp,
     pago: {metodo: v.metodo, op: v.op, fecha: v.fecha, monto: c.total},
-    estado: 'pendiente', creado: new Date().toISOString(), prog: null, orden: null, motivo: '', entregadoEn: null
+    estado: 'pendiente', creado: new Date().toISOString(), prog: null, orden: null, motivo: '', entregadoEn: null, uid: me().id
   };
-  S.pedidos.push(o); S.session.tel = v.tel; save();
+  S.pedidos.push(o); save();
   $('cf-code').textContent = 'Pedido ' + o.codigo + ' registrado';
   $('cf-text').textContent = 'Recibimos tu pago de ' + money(o.total) + ' por ' + lit(o.litros) + '. El distribuidor lo revisará y te confirmará la fecha y la hora de entrega.';
   $('cf-sum').innerHTML = '<div><span>Servicio</span><span>' + esc(SERV[o.serv]) + '</span></div><div><span>Sector</span><span>' + esc(zoneById(o.zona).nombre) + '</span></div><div><span>Medio de pago</span><span>' + esc(o.pago.metodo) + ' · ' + esc(o.pago.op) + '</span></div><div class="total"><span>Total pagado</span><span class="num">' + money(o.total) + '</span></div>';
   $('confirm').hidden = false; $('form-sol').hidden = true;
-  $('mp-q').value = v.tel;
   resetFormSol(); renderTabs(); window.scrollTo(0, 0);
 });
 function resetFormSol() {
   ['p-nombre','p-tel','p-contacto','p-tel2','p-dir','p-ref','p-op'].forEach(id => { $(id).value = ''; });
+  prefill();
   $('p-sector').value = ''; $('pin-x').value = ''; $('pin-y').value = ''; $('p-metodo').value = '';
   $('p-litros').value = 1000; $('serv-a').checked = true; $('p-ok').checked = false; $('p-fecha').value = dayKey(new Date());
   FIELDS.forEach(id => setErr(id, ''));
@@ -754,22 +902,147 @@ function estadoPoblador(o) {
   if (o.estado === 'entregado') return '<div class="note ok"><b>Entregado</b> el ' + esc(fmtDT(o.entregadoEn || o.prog)) + '.</div>';
   return '<div class="note bad"><b>Pedido rechazado.</b> ' + esc(o.motivo || 'Sin detalle.') + ' Pide la devolución de ' + money(o.total) + ' con tu número de operación ' + esc(o.pago.op) + '.</div>';
 }
-function renderMis() {
-  if (!$('mp-q').value && S.session.tel) $('mp-q').value = S.session.tel;
-  const q = $('mp-q').value.trim(), qd = digits(q), qc = q.toLowerCase();
-  const out = $('mp-list');
-  if (!q) { out.innerHTML = '<div class="empty">Escribe tu celular o el código de tu pedido para consultarlo.</div>'; return; }
-  const rows = S.pedidos.filter(o => (qd.length >= 7 && o.tel === qd) || o.codigo.toLowerCase() === qc).sort((a, b) => b.creado.localeCompare(a.creado));
-  if (!rows.length) { out.innerHTML = '<div class="empty">No encontramos pedidos con ese dato. Revisa el número o prueba con el celular de ejemplo.</div>'; return; }
-  out.innerHTML = rows.map(o =>
-    '<article class="order s-' + o.estado + '"><div><div class="oh"><span class="code">' + esc(o.codigo) + '</span><span class="badge b-' + o.estado + '">' + ESTADO[o.estado] + '</span></div>' +
+function stepper(o) {
+  const st = o.estado, labels = ['Pago enviado', 'Pedido aceptado', 'Entregado'];
+  let cls = ['done', '', ''], sub = ['', '', ''];
+  if (st === 'aprobado') { cls = ['done', 'done', '']; sub[1] = fmtDT(o.prog); }
+  if (st === 'entregado') { cls = ['done', 'done', 'done good']; sub[2] = fmtDT(o.entregadoEn || o.prog); }
+  if (st === 'rechazado') { cls = ['done', 'bad', '']; labels[1] = 'Rechazado'; }
+  return '<ol class="steps" aria-label="Avance del pedido">' + labels.map((l, i) => '<li class="' + cls[i] + '">' + esc(l) + (sub[i] ? '<small>' + esc(sub[i]) + '</small>' : '') + '</li>').join('') + '</ol>';
+}
+function orderCardPob(o) {
+  return '<article class="order s-' + o.estado + '"><div><div class="oh"><span class="code">' + esc(o.codigo) + '</span><span class="badge b-' + o.estado + '">' + ESTADO[o.estado] + '</span></div>' +
     '<div class="meta"><span>' + lit(o.litros) + ' · ' + esc(SERV[o.serv]) + '</span><span class="muted">' + esc(o.dir) + ', ' + esc(zoneById(o.zona).nombre) + '</span><span class="muted small">Registrado el ' + esc(fmtDT(o.creado)) + ' · tarifa S/ ' + o.tarifa.precio.toLocaleString('es-PE', {minimumFractionDigits:3}) + ' por litro</span></div></div>' +
     '<div class="side"><span class="big num">' + money(o.total) + '</span><span class="muted small">' + esc(o.pago.metodo) + ' · ' + esc(o.pago.op) + '</span></div>' +
-    '<div class="state">' + estadoPoblador(o) + '</div></article>').join('');
+    '<div class="state">' + stepper(o) + '</div><div class="state">' + estadoPoblador(o) + '</div></article>';
 }
-$('mp-buscar').addEventListener('click', renderMis);
-$('mp-q').addEventListener('keydown', e => { if (e.key === 'Enter') renderMis(); });
-$('mp-demo').addEventListener('click', () => { $('mp-q').value = '987654321'; fireInput($('mp-q')); renderMis(); });
+let mpFiltro = 'todos';
+function misPedidos() {
+  const u = me();
+  return S.pedidos.filter(o => o.uid === u.id || (u.tel && o.tel === u.tel)).sort((a, b) => b.creado.localeCompare(a.creado));
+}
+function renderMis() {
+  const all = misPedidos(), counts = {pendiente: 0, aprobado: 0, entregado: 0, rechazado: 0};
+  all.forEach(o => counts[o.estado]++);
+  const chips = [['todos', 'Todos', all.length], ['pendiente', 'En revisión', counts.pendiente], ['aprobado', 'Aceptados', counts.aprobado], ['entregado', 'Entregados', counts.entregado], ['rechazado', 'Rechazados', counts.rechazado]];
+  $('mp-chips').innerHTML = chips.map(c => '<button type="button" class="chip" data-mf="' + c[0] + '" aria-pressed="' + (mpFiltro === c[0]) + '">' + c[1] + ' (' + c[2] + ')</button>').join('');
+  const rows = all.filter(o => mpFiltro === 'todos' || o.estado === mpFiltro);
+  $('mp-list').innerHTML = rows.length ? rows.map(orderCardPob).join('') : '<div class="empty">' + (all.length ? 'No tienes pedidos en este estado.' : 'Todavía no hiciste ningún pedido. Pide agua y aquí verás cómo avanza.') + '</div>';
+}
+$('mp-chips').addEventListener('click', e => { const b = e.target.closest('[data-mf]'); if (b) { mpFiltro = b.dataset.mf; renderMis(); } });
+
+/* ============================== Acceso (cuentas del prototipo) ============================== */
+const DEMO_PW = 'agua2026';
+function cyrb53(str) {
+  let h1 = 0xdeadbeef, h2 = 0x41c6ce57;
+  for (let i = 0, ch; i < str.length; i++) { ch = str.charCodeAt(i); h1 = Math.imul(h1 ^ ch, 2654435761); h2 = Math.imul(h2 ^ ch, 1597334677); }
+  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+  return 4294967296 * (2097151 & h2) + (h1 >>> 0);
+}
+async function hashPw(p) {
+  const s = 'aguaruta:' + p;
+  try { if (window.crypto && crypto.subtle) { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)); return 'h1:' + Array.from(new Uint8Array(b)).map(x => x.toString(16).padStart(2, '0')).join(''); } } catch (e) {}
+  return 'h0:' + cyrb53(s).toString(16);
+}
+async function ensureUsers() {
+  if (!Array.isArray(S.users)) S.users = [];
+  const demo = [
+    {id: 'u-dist', role: 'distribuidor', nombre: 'Distribuidora Aguaruta', user: 'distribuidor', tel: ''},
+    {id: 'u-demo', role: 'poblador', nombre: 'Rosa Quispe Huamán', user: '', tel: '987654321'}
+  ];
+  for (const d of demo) if (!S.users.some(u => u.id === d.id)) { d.pw = await hashPw(DEMO_PW); S.users.push(d); }
+  save();
+}
+const me = () => (S && S.auth) ? (S.users || []).find(u => u.id === S.auth.id) : null;
+const initials = n => n.trim().split(/\s+/).slice(0, 2).map(w => w[0].toUpperCase()).join('');
+function renderWho() {
+  const u = me();
+  $('who').innerHTML = '<div class="nm">' + esc(u.nombre) + '<small>' + (u.role === 'distribuidor' ? 'Distribuidor' : 'Poblador') + '</small></div><div class="avatar" aria-hidden="true">' + esc(initials(u.nombre)) + '</div><button class="btn sm" id="btn-salir" type="button">Salir</button>';
+}
+$('who').addEventListener('click', e => { if (e.target.closest('#btn-salir')) logout(); });
+function showAuth() {
+  ['top', 'tabs', 'main', 'foot'].forEach(id => { $(id).hidden = true; });
+  $('auth').hidden = false;
+}
+function enterApp() {
+  const u = me(); S.ui.role = u.role; save();
+  $('auth').hidden = true;
+  ['top', 'tabs', 'main', 'foot'].forEach(id => { $(id).hidden = false; });
+  renderWho();
+  show(location.hash.slice(1));
+}
+function logout() {
+  S.auth = null; save(); mpFiltro = 'todos'; resetFormSol();
+  try { location.hash = ''; } catch (e) {}
+  $('au-pass').value = ''; $('au-err-in').textContent = '';
+  showAuth();
+}
+function loginAs(u) { S.auth = {id: u.id}; save(); enterApp(); }
+async function doLogin(idRaw, pw) {
+  const id = String(idRaw || '').trim().toLowerCase(), d = digits(id);
+  if (!id || !pw) { $('au-err-in').textContent = 'Escribe tu celular o usuario y tu contraseña.'; return; }
+  const h = await hashPw(pw);
+  const u = S.users.find(x => (x.user && x.user.toLowerCase() === id) || (x.tel && d.length >= 9 && x.tel === d));
+  if (!u || u.pw !== h) { $('au-err-in').textContent = 'El celular, usuario o la contraseña no coinciden. Revisa e inténtalo de nuevo.'; return; }
+  $('au-err-in').textContent = ''; $('au-user').value = ''; $('au-pass').value = '';
+  loginAs(u);
+}
+$('form-in').addEventListener('submit', e => { e.preventDefault(); doLogin($('au-user').value, $('au-pass').value); });
+$('form-up').addEventListener('submit', async e => {
+  e.preventDefault();
+  const nombre = $('up-nombre').value.trim(), tel = digits($('up-tel').value), p1 = $('up-pass').value, p2 = $('up-pass2').value;
+  let m = '';
+  if (nombre.length < 3) m = 'Escribe tu nombre completo.';
+  else if (!/^9\d{8}$/.test(tel)) m = 'Ingresa un celular de 9 dígitos que empiece con 9.';
+  else if (S.users.some(u => u.tel === tel)) m = 'Ese celular ya tiene una cuenta. Ingresa con tu contraseña.';
+  else if (p1.length < 6) m = 'La contraseña debe tener al menos 6 caracteres.';
+  else if (p1 !== p2) m = 'Las contraseñas no coinciden.';
+  $('au-err-up').textContent = m; if (m) return;
+  const u = {id: 'u-' + Date.now().toString(36), role: 'poblador', nombre, tel, user: '', pw: await hashPw(p1)};
+  S.users.push(u); ['up-nombre', 'up-tel', 'up-pass', 'up-pass2'].forEach(id => { $(id).value = ''; });
+  loginAs(u); toast('Cuenta creada. Ya puedes pedir agua.');
+});
+function authTab(up) {
+  $('au-tab-in').setAttribute('aria-selected', String(!up)); $('au-tab-up').setAttribute('aria-selected', String(up));
+  $('form-in').hidden = up; $('form-up').hidden = !up;
+}
+$('au-tab-in').addEventListener('click', () => authTab(false));
+$('au-tab-up').addEventListener('click', () => authTab(true));
+document.querySelectorAll('[data-demo]').forEach(b => b.addEventListener('click', () => doLogin(b.dataset.demo, DEMO_PW)));
+
+/* ============================== Inicio del poblador ============================== */
+function renderInicio() {
+  const u = me(), first = u.nombre.split(' ')[0], mine = misPedidos(), last = mine[0], t = S.tarifas;
+  const feat = (i, a, b) => '<div class="feat"><div class="fi">' + ic(i) + '</div><div><small>' + a + '</small><b>' + b + '</b></div></div>';
+  $('v-inicio').innerHTML =
+    '<div class="hero"><div><h2>Hola, ' + esc(first) + '</h2><p>Pide agua potable para tu hogar. Marca tu casa en el mapa, paga por adelantado y te confirmamos el día y la hora de entrega.</p>' +
+    '<div class="btns" style="margin-top:16px"><button class="btn primary" type="button" data-go="solicitar">Pedir agua ahora</button><button class="btn ghost" type="button" data-go="mis-pedidos">Ver mis pedidos</button></div></div><div class="art">' + TRUCK + '</div></div>' +
+    '<div class="feats">' + feat('agua', 'Precio por litro', 'S/ ' + t.precio.toLocaleString('es-PE', {minimumFractionDigits: 3})) +
+    feat('etiqueta', 'Limpieza del cilindro', money(t.mant)) + feat('mapa', 'Sectores con cobertura', String(ZONES.length)) + '</div>' +
+    '<h3>Tu último pedido</h3>' + (last ? orderCardPob(last) : '<div class="empty">Todavía no hiciste ningún pedido. Cuando lo hagas, aquí verás cómo avanza.</div>') +
+    '<h3>Cómo funciona</h3><div class="how"><div><span class="n">1</span><b>Pide y ubica tu casa</b><span>Indica los litros y marca tu vivienda en el mapa.</span></div>' +
+    '<div><span class="n">2</span><b>Paga por adelantado</b><span>Registra tu operación para que el distribuidor la valide.</span></div>' +
+    '<div><span class="n">3</span><b>Recibe tu agua</b><span>Te asignan día y hora, y el camión llega a tu puerta.</span></div></div>';
+}
+
+/* ============================== Resumen del distribuidor ============================== */
+function renderResumen() {
+  const pend = S.pedidos.filter(o => o.estado === 'pendiente').sort((a, b) => a.creado.localeCompare(b.creado));
+  const day = defaultDay(), stops = routeStops(day), a = agg(S.pedidos), liters = stops.reduce((s, o) => s + o.litros, 0);
+  const ordered = stops.length && stops.every(s => s.orden != null);
+  const kpi = (go, pf, t, b, e, c) => '<button type="button" class="kpi ' + (c || '') + '" data-go="' + go + '"' + (pf ? ' data-pf="' + pf + '"' : '') + '><small>' + t + '</small><b>' + b + '</b><em>' + e + '</em></button>';
+  $('v-resumen').innerHTML =
+    '<div class="hero"><div><h2>Panel del distribuidor</h2><p>' + (pend.length ? 'Tienes ' + pend.length + ' pedido' + (pend.length === 1 ? '' : 's') + ' con pago por validar.' : 'No hay pagos por validar.') + ' ' + (stops.length ? 'La próxima ruta es el ' + esc(fmtDay(day)) + ' con ' + stops.length + ' paradas.' : 'Aún no hay entregas programadas.') + '</p>' +
+    '<div class="btns" style="margin-top:16px"><button class="btn primary" type="button" data-go="pedidos" data-pf="pendiente">Revisar pedidos</button><button class="btn ghost" type="button" data-go="ruta">Ver ruta</button></div></div><div class="art">' + TRUCK + '</div></div>' +
+    '<div class="kpis">' + kpi('pedidos', 'pendiente', 'Por validar', pend.length, money(pend.reduce((s, o) => s + o.total, 0)) + ' en pagos', pend.length ? 'warnk' : '') +
+    kpi('ruta', '', 'Próxima ruta', stops.length + ' paradas', lit(liters) + (ordered ? ', ruta ordenada' : ', sin ordenar'), 'hl') +
+    kpi('reportes', '', 'Litros entregados', lit(a.litEnt), a.ent + ' entregas realizadas') +
+    kpi('reportes', '', 'Monto facturado', money(a.fact), a.nFact + ' pedidos aceptados o entregados') + '</div>' +
+    '<div class="grid2"><div class="card"><h3>Pagos por validar</h3>' + (pend.length ? pend.slice(0, 5).map(o => '<div class="mini"><div><b>' + esc(o.nombre) + '</b><small>' + esc(o.codigo) + ' · ' + esc(zoneById(o.zona).nombre) + ' · ' + lit(o.litros) + '</small></div><span class="num"><b>' + money(o.total) + '</b></span><button class="btn sm" type="button" data-go="pedidos" data-pf="pendiente">Revisar</button></div>').join('') : '<div class="empty">Todo al día. No hay pagos por validar.</div>') + '</div>' +
+    '<div class="stack"><div class="mapwrap"><svg class="map" id="map-res" viewBox="0 0 100 70" role="img" aria-label="Mapa de la próxima ruta"></svg><div class="maplegend"><span>Próxima ruta: ' + esc(fmtDay(day)) + '</span></div></div></div></div>';
+  drawMap($('map-res'), {pins: stops.map((s, i) => ({x: s.x, y: s.y, label: ordered ? String(i + 1) : '', cls: ordered ? '' : 'grey', title: s.codigo + ' ' + s.nombre})), route: ordered ? stops : []});
+}
 
 /* ============================== DISTRIBUIDOR: pedidos ============================== */
 let filtro = 'pendiente';
@@ -1120,11 +1393,11 @@ $('r-pdf').addEventListener('click', async () => {
 $('reset').addEventListener('click', () => {
   openModal('<h3 id="modal-title">Restablecer datos de ejemplo</h3><p class="muted">Se borrarán los pedidos y las tarifas que cambiaste en este navegador y volverán los datos de ejemplo.</p><div class="btns"><button class="btn danger" id="m-ok" type="button">Restablecer</button><button class="btn" id="m-cancel" type="button">Cancelar</button></div>');
   $('m-cancel').addEventListener('click', closeModal);
-  $('m-ok').addEventListener('click', () => { S = seed(); save(); closeModal(); $('rt-date').value = ''; $('mp-q').value = ''; toast('Datos de ejemplo restablecidos.'); refresh(); });
+  $('m-ok').addEventListener('click', () => { S = seed(); ensureUsers().then(() => { closeModal(); $('rt-date').value = ''; logout(); toast('Datos de ejemplo restablecidos. Vuelve a ingresar.'); }); });
 });
 S = load(); if (!S.session) S.session = {tel: ''}; if (!S.ui) S.ui = {role: 'poblador'};
-initSolicitar(); initReportes();
-show(location.hash.slice(1));
+initSolicitar(); initReportes(); $('auth-art').innerHTML = TRUCK;
+ensureUsers().then(() => { if (me()) enterApp(); else showAuth(); });
 })();
 </script>
 
