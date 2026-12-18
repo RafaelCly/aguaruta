@@ -1,0 +1,1133 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aguaruta</title>
+<meta name="claude:search" content="Prototipo de aplicación web para pedir agua potable por camión cisterna con pago adelantado. Las familias piden litros y limpieza de cilindro sobre un mapa de cobertura; el distribuidor fija tarifas, valida pedidos, programa entregas, ordena la ruta por cercanía y descarga reportes en PDF. También conocida como app de reparto de agua, gestión de cisternas o pedidos de agua por sector.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  /* Layout: barra superior con cambio de rol, pestañas por rol, y área de trabajo en dos columnas (formulario o lista + mapa de cobertura). */
+  --ink:#10303b; --muted:#587480; --paper:#edf3f2; --surface:#ffffff; --line:#d3dfde;
+  --water:#0b6b8c; --water-ink:#ffffff; --water-soft:#d7edf4;
+  --sun:#c98400; --sun-soft:#fbefd0;
+  --good:#1b7f56; --good-soft:#dbf1e6; --bad:#bf3a2d; --bad-soft:#fae2df; --warn:#9a6300; --warn-soft:#fbefd0;
+  --map-bg:#e4eee9; --zone-fill:#f6faf7; --zone-line:#9fbcb3; --road:#cfdcd6;
+  --font-display:'Bricolage Grotesque',system-ui,sans-serif;
+  --font-body:'Public Sans',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --radius:10px;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --ink:#e2eef1; --muted:#94adb6; --paper:#0c1a1f; --surface:#132830; --line:#264049;
+    --water:#4db8dd; --water-ink:#05212b; --water-soft:#12394a;
+    --sun:#f0b43a; --sun-soft:#392c0c;
+    --good:#52c68f; --good-soft:#12392a; --bad:#ef7d70; --bad-soft:#3d1c18; --warn:#f0b43a; --warn-soft:#392c0c;
+    --map-bg:#0f2128; --zone-fill:#16303a; --zone-line:#3b6370; --road:#1f3a44;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --ink:#e2eef1; --muted:#94adb6; --paper:#0c1a1f; --surface:#132830; --line:#264049;
+  --water:#4db8dd; --water-ink:#05212b; --water-soft:#12394a;
+  --sun:#f0b43a; --sun-soft:#392c0c;
+  --good:#52c68f; --good-soft:#12392a; --bad:#ef7d70; --bad-soft:#3d1c18; --warn:#f0b43a; --warn-soft:#392c0c;
+  --map-bg:#0f2128; --zone-fill:#16303a; --zone-line:#3b6370; --road:#1f3a44;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--paper);color:var(--ink);font-family:var(--font-body);font-size:15px;line-height:1.5;-webkit-text-size-adjust:100%}
+h1,h2,h3{font-family:var(--font-display);line-height:1.15;margin:0;text-wrap:balance}
+h2{font-size:1.5rem;font-weight:700}
+h3{font-size:1.1rem;font-weight:700}
+p{margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--water);outline-offset:2px;border-radius:6px}
+.num,.tabnum{font-variant-numeric:tabular-nums}
+.muted{color:var(--muted)}
+.small{font-size:.85rem}
+[hidden]{display:none!important}
+
+/* Barra superior */
+.top{position:sticky;top:0;z-index:20;background:var(--surface);border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 16px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px;font-family:var(--font-display);font-weight:700;font-size:1.3rem}
+.brand svg{width:30px;height:30px}
+.role{display:inline-flex;background:var(--paper);border:1px solid var(--line);border-radius:999px;padding:3px}
+.role button{border:0;background:transparent;padding:7px 16px;border-radius:999px;cursor:pointer;font-weight:600;color:var(--muted)}
+.role button[aria-pressed="true"]{background:var(--water);color:var(--water-ink)}
+.tabs{background:var(--surface);border-bottom:1px solid var(--line);display:flex;gap:4px;padding:0 12px;overflow-x:auto}
+.tabs button{border:0;background:transparent;padding:12px 14px;cursor:pointer;font-weight:600;color:var(--muted);border-bottom:3px solid transparent;white-space:nowrap;display:flex;align-items:center;gap:8px}
+.tabs button[aria-current="page"]{color:var(--ink);border-bottom-color:var(--water)}
+.count{background:var(--sun);color:#1b1300;border-radius:999px;font-size:.75rem;padding:0 7px;min-width:20px;text-align:center;font-weight:700}
+main{max-width:1180px;margin:0 auto;padding:20px 16px 60px}
+.view{display:flex;flex-direction:column;gap:18px}
+.head{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap}
+.head p{max-width:62ch;color:var(--muted)}
+.grid2{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:18px;align-items:start}
+.stack{display:flex;flex-direction:column;gap:14px;min-width:0}
+.sticky{position:sticky;top:112px}
+@media (max-width:860px){.grid2{grid-template-columns:minmax(0,1fr)}.sticky{position:static}}
+
+/* Tarjetas y formularios */
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:16px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.card h3 .step{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--water);color:var(--water-ink);font-size:.8rem;margin-right:8px}
+.row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+@media (max-width:520px){.row{grid-template-columns:minmax(0,1fr)}}
+.field{display:flex;flex-direction:column;gap:4px;min-width:0}
+.field label,.lbl{font-weight:600;font-size:.88rem}
+.field input,.field select,.field textarea{background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:9px 10px;font-size:16px;width:100%;min-width:0}
+.field textarea{min-height:70px;resize:vertical}
+.field input[aria-invalid="true"],.field select[aria-invalid="true"],.field textarea[aria-invalid="true"]{border-color:var(--bad)}
+.hint{font-size:.8rem;color:var(--muted)}
+.err{font-size:.82rem;color:var(--bad);min-height:0}
+.err:empty{display:none}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid var(--line);background:var(--paper);border-radius:999px;padding:5px 12px;cursor:pointer;font-size:.88rem;font-weight:600}
+.chip[aria-pressed="true"]{background:var(--water);color:var(--water-ink);border-color:var(--water)}
+.btn{border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:9px 16px;cursor:pointer;font-weight:600}
+.btn:hover{border-color:var(--water)}
+.btn.primary{background:var(--water);border-color:var(--water);color:var(--water-ink)}
+.btn.good{background:var(--good);border-color:var(--good);color:#fff}
+.btn.danger{color:var(--bad);border-color:var(--bad)}
+.btn.sm{padding:5px 11px;font-size:.88rem}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
+.opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+@media (max-width:520px){.opts{grid-template-columns:minmax(0,1fr)}}
+.opt{position:relative;border:2px solid var(--line);border-radius:var(--radius);padding:12px 12px 12px 40px;cursor:pointer;display:block;background:var(--paper)}
+.opt input{position:absolute;left:12px;top:15px;width:18px;height:18px;accent-color:var(--water)}
+.opt:has(input:checked){border-color:var(--water);background:var(--water-soft)}
+.opt:has(input:focus-visible){outline:3px solid var(--water);outline-offset:2px}
+.opt b{display:block}
+.opt span{font-size:.85rem;color:var(--muted)}
+.summary{border:1px dashed var(--zone-line);border-radius:var(--radius);padding:12px;display:flex;flex-direction:column;gap:6px;background:var(--paper)}
+.summary div{display:flex;justify-content:space-between;gap:10px}
+.summary .total{border-top:1px solid var(--line);padding-top:8px;font-family:var(--font-display);font-size:1.35rem;font-weight:700}
+.note{border-radius:8px;padding:10px 12px;font-size:.9rem;background:var(--sun-soft);color:var(--ink);border-left:4px solid var(--sun)}
+.note.ok{background:var(--good-soft);border-left-color:var(--good)}
+.note.bad{background:var(--bad-soft);border-left-color:var(--bad)}
+.check{display:flex;gap:10px;align-items:flex-start;font-size:.92rem}
+.check input{margin-top:3px;width:18px;height:18px;accent-color:var(--water)}
+
+/* Mapa */
+.mapwrap{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:10px}
+.map{width:100%;height:auto;display:block;border-radius:8px;background:var(--map-bg);touch-action:manipulation}
+.map.pick{cursor:crosshair}
+.map .zone{fill:var(--zone-fill);stroke:var(--zone-line);stroke-width:.4}
+.map .zone.on{fill:var(--water-soft);stroke:var(--water);stroke-width:.7}
+.map .zl{font-size:2.5px;fill:var(--muted);font-weight:700;letter-spacing:.1px;pointer-events:none;font-family:var(--font-body)}
+.map .road{stroke:var(--road);stroke-width:1.6;fill:none}
+.map .pin{fill:var(--water);stroke:var(--surface);stroke-width:.5}
+.map .pin.grey{fill:var(--muted)}
+.map .pin.done{fill:var(--good)}
+.map .pn{font-size:2.6px;fill:var(--water-ink);font-weight:700;text-anchor:middle;pointer-events:none;font-family:var(--font-body)}
+.map .depot{fill:var(--sun);stroke:var(--surface);stroke-width:.5}
+.map .path{fill:none;stroke:var(--water);stroke-width:.7;stroke-linejoin:round}
+.map .back{fill:none;stroke:var(--sun);stroke-width:.6;stroke-dasharray:1.6 1.2}
+.maplegend{display:flex;gap:14px;flex-wrap:wrap;font-size:.8rem;color:var(--muted);padding:8px 2px 0}
+.maplegend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+
+/* Insignias */
+.badge{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:2px 10px;font-size:.78rem;font-weight:700}
+.badge::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+.b-pendiente{background:var(--warn-soft);color:var(--warn)}
+.b-aprobado{background:var(--water-soft);color:var(--water)}
+.b-rechazado{background:var(--bad-soft);color:var(--bad)}
+.b-entregado{background:var(--good-soft);color:var(--good)}
+.tag{display:inline-block;border:1px solid var(--line);border-radius:6px;padding:0 7px;font-size:.78rem;color:var(--muted);background:var(--paper)}
+.tag.warn{border-color:var(--sun);color:var(--warn);background:var(--warn-soft)}
+.tag.bad{border-color:var(--bad);color:var(--bad);background:var(--bad-soft)}
+
+/* Pedidos */
+.list{display:flex;flex-direction:column;gap:12px}
+.order{background:var(--surface);border:1px solid var(--line);border-left:5px solid var(--line);border-radius:var(--radius);padding:14px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px 16px}
+.order.s-pendiente{border-left-color:var(--sun)}
+.order.s-aprobado{border-left-color:var(--water)}
+.order.s-rechazado{border-left-color:var(--bad)}
+.order.s-entregado{border-left-color:var(--good)}
+.order .oh{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.order .code{font-family:var(--font-display);font-weight:700;font-size:1.05rem}
+.order .meta{display:flex;flex-direction:column;gap:2px;font-size:.9rem}
+.order .side{text-align:right;display:flex;flex-direction:column;gap:2px;align-items:flex-end}
+.order .big{font-family:var(--font-display);font-weight:700;font-size:1.3rem}
+.order .acts{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:10px}
+.order .state{grid-column:1/-1}
+@media (max-width:520px){.order{grid-template-columns:minmax(0,1fr)}.order .side{text-align:left;align-items:flex-start}}
+.empty{border:1px dashed var(--zone-line);border-radius:var(--radius);padding:28px;text-align:center;color:var(--muted)}
+
+/* Ruta */
+.stop{display:grid;grid-template-columns:36px minmax(0,1fr) auto;gap:10px;align-items:start;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:12px}
+.stop .n{width:32px;height:32px;border-radius:50%;background:var(--water);color:var(--water-ink);display:grid;place-items:center;font-weight:700}
+.stop .n.grey{background:var(--muted)}
+.stop .n.done{background:var(--good)}
+.stop.done{opacity:.75}
+.stop .acts{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+@media (max-width:520px){.stop{grid-template-columns:36px minmax(0,1fr)}.stop .acts{grid-column:1/-1;justify-content:flex-start}}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.kpi{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:12px 14px;display:flex;flex-direction:column;gap:2px}
+.kpi small{color:var(--muted);font-weight:600}
+.kpi b{font-family:var(--font-display);font-size:1.5rem;line-height:1.15}
+.kpi em{font-style:normal;font-size:.8rem;color:var(--muted)}
+.kpi.hl{border-color:var(--water);background:var(--water-soft)}
+.kpi.warnk{border-color:var(--sun);background:var(--warn-soft)}
+
+/* Tablas y barras */
+.tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:var(--radius);background:var(--surface)}
+table{border-collapse:collapse;width:100%;font-size:.88rem;font-variant-numeric:tabular-nums}
+th,td{padding:8px 10px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}
+th{background:var(--paper);font-size:.78rem;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+td.r,th.r{text-align:right}
+tr:last-child td{border-bottom:0}
+tfoot td{font-weight:700;background:var(--paper)}
+.bars{display:flex;flex-direction:column;gap:8px}
+.bar{display:grid;grid-template-columns:minmax(90px,150px) minmax(0,1fr) auto;gap:10px;align-items:center;font-size:.88rem}
+.bar .track{background:var(--paper);border-radius:6px;height:16px;overflow:hidden;border:1px solid var(--line)}
+.bar .fill{height:100%;background:var(--water);border-radius:5px 0 0 5px;min-width:2px}
+.bar .v{font-variant-numeric:tabular-nums;font-weight:600}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+@media (max-width:860px){.two{grid-template-columns:minmax(0,1fr)}}
+.filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;align-items:end}
+
+/* Modal y aviso */
+.modal{position:fixed;inset:0;background:rgba(5,20,26,.55);display:grid;place-items:center;padding:16px;z-index:50}
+.modal .box{background:var(--surface);border-radius:12px;padding:20px;max-width:460px;width:100%;display:flex;flex-direction:column;gap:12px;max-height:92vh;overflow:auto;border:1px solid var(--line)}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:10px 18px;border-radius:999px;font-weight:600;z-index:60;max-width:90vw;text-align:center}
+.footer{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;color:var(--muted);font-size:.82rem;border-top:1px solid var(--line);padding-top:14px}
+.link{background:none;border:0;color:var(--water);cursor:pointer;text-decoration:underline;padding:0}
+@media (prefers-reduced-motion:no-preference){.btn,.chip,.opt{transition:background-color .15s,border-color .15s}}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="brand">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3C16 3 6 14.5 6 20.5a10 10 0 0 0 20 0C26 14.5 16 3 16 3z" fill="var(--water)"/><path d="M11 21a5 5 0 0 0 5 5" stroke="var(--water-ink)" stroke-width="2" fill="none" stroke-linecap="round"/></svg>
+    <span>Aguaruta</span>
+  </div>
+  <div class="role" role="group" aria-label="Rol de uso">
+    <button id="role-poblador" type="button" aria-pressed="true">Soy poblador</button>
+    <button id="role-distribuidor" type="button" aria-pressed="false">Soy distribuidor</button>
+  </div>
+</header>
+<nav class="tabs" id="tabs" aria-label="Secciones"></nav>
+
+<main>
+
+<!-- ===================== POBLADOR: SOLICITAR ===================== -->
+<section class="view" id="v-solicitar" hidden>
+  <div class="head">
+    <div>
+      <h2>Solicitar agua potable</h2>
+      <p>Pide agua para tu hogar, marca tu vivienda en el mapa y paga por adelantado. El distribuidor revisa tu pago y te confirma el día y la hora de entrega.</p>
+    </div>
+  </div>
+
+  <div class="card" id="confirm" hidden>
+    <span class="badge b-pendiente">En revisión</span>
+    <h2 id="cf-code"></h2>
+    <p id="cf-text"></p>
+    <div class="summary" id="cf-sum"></div>
+    <p class="muted small">Guarda tu código. Con él, o con tu celular, puedes consultar si tu pedido fue aceptado o rechazado y a qué hora llegará la cisterna.</p>
+    <div class="btns">
+      <button class="btn primary" type="button" id="cf-mis">Ver mis pedidos</button>
+      <button class="btn" type="button" id="cf-otro">Registrar otro pedido</button>
+    </div>
+  </div>
+
+  <form class="grid2" id="form-sol" novalidate>
+    <div class="stack">
+      <div class="card">
+        <h3><span class="step">1</span>Tus datos y los de tu familia</h3>
+        <div class="row">
+          <div class="field"><label for="p-nombre">Nombre del jefe o jefa de hogar</label><input id="p-nombre" autocomplete="name" placeholder="Ej. Rosa Quispe Huamán"><div class="err" id="e-p-nombre"></div></div>
+          <div class="field"><label for="p-tel">Celular</label><input id="p-tel" inputmode="numeric" autocomplete="tel" placeholder="9 dígitos, empieza con 9"><div class="err" id="e-p-tel"></div></div>
+        </div>
+        <div class="row">
+          <div class="field"><label for="p-contacto">Familiar de contacto</label><input id="p-contacto" placeholder="Nombre y parentesco"><div class="err" id="e-p-contacto"></div></div>
+          <div class="field"><label for="p-tel2">Celular del familiar <span class="muted">(opcional)</span></label><input id="p-tel2" inputmode="numeric" placeholder="Otro número para ubicarte"><div class="err" id="e-p-tel2"></div></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3><span class="step">2</span>Ubicación de tu vivienda</h3>
+        <div class="field"><label for="p-sector">Sector de cobertura</label><select id="p-sector"></select><div class="err" id="e-p-sector"></div></div>
+        <div class="field"><label for="p-dir">Dirección</label><input id="p-dir" autocomplete="street-address" placeholder="Calle, manzana y lote"><div class="err" id="e-p-dir"></div></div>
+        <div class="field"><label for="p-ref">Referencia para el chofer</label><input id="p-ref" placeholder="Ej. frente a la capilla, portón verde"><div class="err" id="e-p-ref"></div></div>
+        <input type="hidden" id="pin-x"><input type="hidden" id="pin-y">
+        <div class="field"><span class="lbl">Punto exacto en el mapa</span><div class="hint" id="pin-hint">Toca el mapa dentro de tu sector para marcar tu casa.</div><div class="err" id="e-pin"></div></div>
+      </div>
+
+      <div class="card">
+        <h3><span class="step">3</span>Cuánta agua y qué servicio</h3>
+        <div class="field">
+          <label for="p-litros">Litros que necesita tu hogar</label>
+          <input id="p-litros" type="number" inputmode="numeric" min="100" step="50" value="1000">
+          <div class="chips" id="lt-chips"></div>
+          <div class="err" id="e-p-litros"></div>
+        </div>
+        <div class="opts" role="radiogroup" aria-label="Modalidad de servicio">
+          <label class="opt" for="serv-a"><input type="radio" name="serv" id="serv-a" value="a" checked><b>Solo agua</b><span id="opt-a">Pagas el volumen pedido</span></label>
+          <label class="opt" for="serv-al"><input type="radio" name="serv" id="serv-al" value="al"><b>Agua y limpieza del cilindro</b><span id="opt-al">Agua más mantenimiento</span></label>
+        </div>
+        <div class="summary" id="resumen" aria-live="polite"></div>
+      </div>
+
+      <div class="card">
+        <h3><span class="step">4</span>Pago por adelantado</h3>
+        <div class="note" id="pay-info"></div>
+        <div class="row">
+          <div class="field"><label for="p-metodo">Medio de pago</label>
+            <select id="p-metodo"><option value="">Elige uno</option><option>Yape</option><option>Plin</option><option>Transferencia bancaria</option><option>Depósito en agente</option></select>
+            <div class="err" id="e-p-metodo"></div></div>
+          <div class="field"><label for="p-op">Número de operación</label><input id="p-op" autocapitalize="characters" placeholder="Del comprobante"><div class="err" id="e-p-op"></div></div>
+        </div>
+        <div class="row">
+          <div class="field"><label for="p-fecha">Fecha del pago</label><input id="p-fecha" type="date"><div class="err" id="e-p-fecha"></div></div>
+          <div class="field"><label for="p-monto">Monto pagado</label><input id="p-monto" readonly aria-readonly="true"></div>
+        </div>
+        <label class="check" for="p-ok"><input type="checkbox" id="p-ok"><span>Declaro que pagué el monto total indicado y que los datos del comprobante son correctos.</span></label>
+        <div class="err" id="e-p-ok"></div>
+        <div class="btns"><button class="btn primary" type="submit" id="btn-enviar">Registrar pedido</button></div>
+      </div>
+    </div>
+
+    <div class="stack sticky">
+      <div class="mapwrap">
+        <svg class="map pick" id="map-pob" viewBox="0 0 100 70" role="img" aria-label="Mapa de cobertura. Toca para marcar tu vivienda."></svg>
+        <div class="maplegend"><span><i style="background:var(--water)"></i>Tu vivienda</span><span><i style="background:var(--sun)"></i>Planta de carga</span><span>1 cuadro grande = 500 m</span></div>
+      </div>
+    </div>
+  </form>
+</section>
+
+<!-- ===================== POBLADOR: MIS PEDIDOS ===================== -->
+<section class="view" id="v-mis-pedidos" hidden>
+  <div class="head">
+    <div>
+      <h2>Mis pedidos</h2>
+      <p>Busca por tu celular o por el código del pedido para ver si fue aceptado y cuándo llega el camión.</p>
+    </div>
+  </div>
+  <div class="card">
+    <div class="row">
+      <div class="field"><label for="mp-q">Celular o código</label><input id="mp-q" placeholder="Ej. 987654321 o AG-005"></div>
+      <div class="field"><span class="lbl">&nbsp;</span><div class="btns"><button class="btn primary" type="button" id="mp-buscar">Buscar</button><button class="btn" type="button" id="mp-demo">Usar celular de ejemplo</button></div></div>
+    </div>
+  </div>
+  <div class="list" id="mp-list"></div>
+</section>
+
+<!-- ===================== DISTRIBUIDOR: PEDIDOS ===================== -->
+<section class="view" id="v-pedidos" hidden>
+  <div class="head">
+    <div>
+      <h2>Pedidos de los pobladores</h2>
+      <p>Revisa cada pago adelantado, acepta o rechaza el pedido y asigna la fecha y la hora de atención.</p>
+    </div>
+  </div>
+  <div class="chips" id="pd-chips" role="group" aria-label="Filtrar por estado"></div>
+  <div class="list" id="pd-list"></div>
+</section>
+
+<!-- ===================== DISTRIBUIDOR: RUTA ===================== -->
+<section class="view" id="v-ruta" hidden>
+  <div class="head">
+    <div>
+      <h2>Ruta de entrega</h2>
+      <p>Elige el día. La ruta parte de la planta de carga, visita cada vivienda aprobada por cercanía y vuelve a la planta.</p>
+    </div>
+  </div>
+  <div class="card">
+    <div class="filters">
+      <div class="field"><label for="rt-date">Día de reparto</label><input id="rt-date" type="date"></div>
+      <div class="field"><label for="rt-start">Salida de la planta</label><input id="rt-start" type="time" value="08:00"></div>
+      <div class="btns"><button class="btn primary" type="button" id="rt-opt">Optimizar ruta por cercanía</button></div>
+      <div class="btns"><button class="btn" type="button" id="rt-apply">Aplicar horas de la ruta</button></div>
+    </div>
+  </div>
+  <div id="rt-sum"></div>
+  <div class="grid2">
+    <div class="stack" id="rt-list"></div>
+    <div class="stack sticky">
+      <div class="mapwrap">
+        <svg class="map" id="map-rt" viewBox="0 0 100 70" role="img" aria-label="Mapa de la ruta de entrega"></svg>
+        <div class="maplegend"><span><i style="background:var(--sun)"></i>Planta de carga</span><span><i style="background:var(--water)"></i>Parada en orden</span><span><i style="background:var(--muted)"></i>Sin ordenar</span><span><i style="background:var(--good)"></i>Entregada</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== DISTRIBUIDOR: TARIFAS ===================== -->
+<section class="view" id="v-tarifas" hidden>
+  <div class="head">
+    <div>
+      <h2>Tarifas y condiciones</h2>
+      <p>Las tarifas vigentes se aplican a los pedidos nuevos. Cada pedido conserva el precio con el que fue registrado.</p>
+    </div>
+  </div>
+  <form class="grid2" id="form-tar" novalidate>
+    <div class="stack">
+      <div class="card">
+        <h3>Precios del servicio</h3>
+        <div class="row">
+          <div class="field"><label for="t-precio">Precio por litro (S/)</label><input id="t-precio" type="number" step="0.001" min="0.001"><div class="err" id="e-t-precio"></div></div>
+          <div class="field"><label for="t-mant">Limpieza y mantenimiento del cilindro (S/)</label><input id="t-mant" type="number" step="0.5" min="0"><div class="err" id="e-t-mant"></div></div>
+        </div>
+        <div class="summary" id="t-prev"></div>
+      </div>
+      <div class="card">
+        <h3>Operación del camión</h3>
+        <div class="row">
+          <div class="field"><label for="t-cap">Capacidad del camión (litros)</label><input id="t-cap" type="number" step="500" min="500"><div class="err" id="e-t-cap"></div></div>
+          <div class="field"><label for="t-vel">Velocidad media (km/h)</label><input id="t-vel" type="number" step="1" min="5"><div class="err" id="e-t-vel"></div></div>
+        </div>
+        <div class="row">
+          <div class="field"><label for="t-parada">Tiempo fijo por parada (min)</label><input id="t-parada" type="number" step="1" min="0"><div class="err" id="e-t-parada"></div></div>
+          <div class="field"><label for="t-lpm">Descarga (litros por minuto)</label><input id="t-lpm" type="number" step="10" min="10"><div class="err" id="e-t-lpm"></div></div>
+        </div>
+      </div>
+      <div class="card">
+        <h3>Datos de pago que ve el poblador</h3>
+        <div class="field"><label for="t-pago">Cuentas para el pago adelantado</label><textarea id="t-pago"></textarea></div>
+        <div class="btns"><button class="btn primary" type="submit">Guardar tarifas</button></div>
+      </div>
+    </div>
+    <div class="stack">
+      <div class="card">
+        <h3>Historial de tarifas</h3>
+        <div class="tablewrap"><table><thead><tr><th>Desde</th><th class="r">Por litro</th><th class="r">Limpieza</th></tr></thead><tbody id="t-log"></tbody></table></div>
+      </div>
+    </div>
+  </form>
+</section>
+
+<!-- ===================== DISTRIBUIDOR: REPORTES ===================== -->
+<section class="view" id="v-reportes" hidden>
+  <div class="head">
+    <div>
+      <h2>Reportes de la operación</h2>
+      <p>Resultados consolidados según los filtros. Se descargan en PDF con los mismos datos que ves en pantalla.</p>
+    </div>
+    <div class="btns"><button class="btn primary" type="button" id="r-pdf" hidden>Descargar PDF</button></div>
+  </div>
+  <div class="card">
+    <div class="filters">
+      <div class="field"><label for="r-base">Filtrar fechas por</label><select id="r-base"><option value="creado">Registro</option><option value="prog">Entrega</option></select></div>
+      <div class="field"><label for="r-desde">Desde</label><input id="r-desde" type="date"></div>
+      <div class="field"><label for="r-hasta">Hasta</label><input id="r-hasta" type="date"></div>
+      <div class="field"><label for="r-zona">Sector</label><select id="r-zona"></select></div>
+      <div class="field"><label for="r-serv">Servicio</label><select id="r-serv"><option value="">Todos</option><option value="a">Solo agua</option><option value="al">Agua y limpieza</option></select></div>
+      <div class="field"><label for="r-estado">Estado</label><select id="r-estado"><option value="">Todos</option><option value="pendiente">En revisión</option><option value="aprobado">Aceptado</option><option value="entregado">Entregado</option><option value="rechazado">Rechazado</option></select></div>
+      <div class="btns"><button class="btn" type="button" id="r-clear">Limpiar filtros</button></div>
+    </div>
+  </div>
+  <div id="r-out" class="stack"></div>
+</section>
+
+</main>
+
+<div class="footer" style="max-width:1180px;margin:0 auto 24px;padding:14px 16px 0">
+  <span>Prototipo funcional. Los datos se guardan solo en este navegador y los pagos no se procesan de verdad.</span>
+  <button class="link" type="button" id="reset">Restablecer datos de ejemplo</button>
+</div>
+
+<div class="modal" id="modal" hidden><div class="box" id="modal-box" role="dialog" aria-modal="true" aria-labelledby="modal-title"></div></div>
+<div class="toast" id="toast" role="status" hidden></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js"></script>
+<script>
+(function(){
+'use strict';
+
+/* ============================== Utilidades ============================== */
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad = n => String(n).padStart(2, '0');
+const money = n => 'S/ ' + Number(n).toLocaleString('es-PE', {minimumFractionDigits:2, maximumFractionDigits:2});
+const lit = n => Math.round(n).toLocaleString('es-PE') + ' L';
+const km = n => n.toLocaleString('es-PE', {minimumFractionDigits:1, maximumFractionDigits:1}) + ' km';
+const digits = s => String(s || '').replace(/\D/g, '');
+const round2 = n => Math.round(n * 100) / 100;
+const dayKey = d => { d = new Date(d); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); };
+const toInput = d => { d = new Date(d); return dayKey(d) + 'T' + pad(d.getHours()) + ':' + pad(d.getMinutes()); };
+const fmtDT = iso => new Date(iso).toLocaleString('es-PE', {weekday:'short', day:'numeric', month:'short', hour:'2-digit', minute:'2-digit', hour12:false});
+const fmtD = iso => new Date(iso).toLocaleDateString('es-PE', {day:'numeric', month:'short', year:'numeric'});
+const fmtDay = key => new Date(key + 'T00:00').toLocaleDateString('es-PE', {weekday:'long', day:'numeric', month:'long'});
+const fmtT = d => pad(new Date(d).getHours()) + ':' + pad(new Date(d).getMinutes());
+const ESTADO = {pendiente:'En revisión', aprobado:'Aceptado', rechazado:'Rechazado', entregado:'Entregado'};
+const SERV = {a:'Solo agua', al:'Agua y limpieza de cilindro'};
+
+/* ============================== Mapa de cobertura ============================== */
+const MAP_W = 100, MAP_H = 70, KM_UNIT = 0.05, CIRC = 1.3; // 1 unidad = 50 m; factor por calles
+const ZONES = [
+  {id:'villa-esperanza', nombre:'Villa Esperanza', x:4,  y:4,  w:36, h:28},
+  {id:'nuevo-horizonte', nombre:'Nuevo Horizonte', x:44, y:4,  w:52, h:24},
+  {id:'las-lomas',       nombre:'Las Lomas',       x:4,  y:40, w:30, h:26},
+  {id:'santa-rosa',      nombre:'Santa Rosa',      x:38, y:36, w:28, h:30},
+  {id:'el-mirador',      nombre:'El Mirador',      x:70, y:32, w:26, h:34}
+];
+const DEPOT = {x:42, y:34.5, nombre:'Planta de carga'};
+const zoneAt = (x, y) => ZONES.find(z => x >= z.x && x <= z.x + z.w && y >= z.y && y <= z.y + z.h) || null;
+const zoneById = id => ZONES.find(z => z.id === id);
+const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y) * KM_UNIT * CIRC;
+
+function drawMap(svg, o) {
+  o = o || {};
+  let h = '';
+  h += '<path class="road" d="M0 34 H100 M42 0 V70 M67 30 V70 M36 34 V70"/>';
+  ZONES.forEach(z => {
+    const on = o.zone === z.id;
+    h += '<rect class="zone' + (on ? ' on' : '') + '" x="' + z.x + '" y="' + z.y + '" width="' + z.w + '" height="' + z.h + '" rx="1.5"/>';
+    h += '<text class="zl" x="' + (z.x + 1.6) + '" y="' + (z.y + 3.8) + '">' + esc(z.nombre.toUpperCase()) + '</text>';
+  });
+  if (o.route && o.route.length) {
+    const pts = [DEPOT].concat(o.route);
+    h += '<polyline class="path" points="' + pts.map(p => p.x + ',' + p.y).join(' ') + '"/>';
+    const last = o.route[o.route.length - 1];
+    h += '<line class="back" x1="' + last.x + '" y1="' + last.y + '" x2="' + DEPOT.x + '" y2="' + DEPOT.y + '"/>';
+  }
+  if (o.depot !== false) {
+    h += '<g><title>' + DEPOT.nombre + '</title><rect class="depot" x="' + (DEPOT.x - 2) + '" y="' + (DEPOT.y - 2) + '" width="4" height="4" rx="1"/><text class="pn" x="' + DEPOT.x + '" y="' + (DEPOT.y + 1) + '" style="fill:#1b1300">P</text></g>';
+  }
+  (o.pins || []).forEach(p => {
+    h += '<g><title>' + esc(p.title || '') + '</title><circle class="pin ' + (p.cls || '') + '" cx="' + p.x + '" cy="' + p.y + '" r="' + (p.label ? 2.3 : 1.9) + '"/>' +
+      (p.label ? '<text class="pn" x="' + p.x + '" y="' + (p.y + .95) + '">' + esc(p.label) + '</text>' : '') + '</g>';
+  });
+  svg.innerHTML = h;
+}
+function svgPoint(svg, e) {
+  const pt = svg.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY;
+  const p = pt.matrixTransform(svg.getScreenCTM().inverse());
+  return {x: Math.round(p.x * 10) / 10, y: Math.round(p.y * 10) / 10};
+}
+
+/* ============================== Estado y datos de ejemplo ============================== */
+const KEY = 'aguaruta.v1';
+let S = null;
+const calc = (litros, serv, t) => {
+  const agua = round2(litros * t.precio), limp = serv === 'al' ? t.mant : 0;
+  return {agua, limp, total: round2(agua + limp)};
+};
+
+function seed() {
+  const now = new Date(), t0 = new Date(now); t0.setHours(0, 0, 0, 0);
+  const atDay = (off, h, m) => { const d = new Date(t0); d.setDate(d.getDate() + off); d.setHours(h, m, 0, 0); return d.toISOString(); };
+  const ago = h => new Date(now.getTime() - h * 3600e3).toISOString();
+  const METODOS = ['Yape', 'Plin', 'Transferencia bancaria', 'Depósito en agente'];
+  // nombre, cel, contacto, cel2, dirección, referencia, x, y, litros, serv, estado, horas atrás, día prog, hora, min
+  const R = [
+    ['Rosa Quispe Huamán','987654321','Julio Quispe (hijo)','986111222','Mz. B Lt. 12, Jr. Los Pinos','Frente a la capilla, portón verde',14,12,2000,'al','pendiente',3],
+    ['Mario Ccori Apaza','954321876','Elena Ccori (esposa)','954000111','Av. Las Flores 245','Casa de dos pisos con reja negra',30,22,1000,'a','pendiente',5],
+    ['Luz Marina Torres','912345098','Pedro Torres (hermano)','912000333','Pasaje 3, Mz. D Lt. 4','Al costado de la bodega Doña Nelly',60,15,3000,'al','pendiente',8],
+    ['Teodoro Mamani Flores','976543210','Sonia Mamani (hija)','976000444','Jr. Cusco 118','Esquina con la posta médica',52,50,1500,'a','pendiente',20],
+    ['Carmen Huaranca Rojas','943210567','Rubén Huaranca (esposo)','943000555','Mz. H Lt. 7, sector alto','Subida del mirador, casa celeste',84,48,2500,'al','aprobado',30,1,8,0],
+    ['Víctor Salas Ñahui','965432109','Ana Salas (madre)','965000666','Calle Los Alisos 56','Portón de calamina cerca del parque',20,52,1000,'a','aprobado',28,1,8,30],
+    ['Julia Mendoza Cáceres','932109876','Hugo Mendoza (hijo)','932000777','Av. Santa Rosa 310','Taller mecánico al lado',50,44,2000,'al','aprobado',27,1,9,0],
+    ['Pablo Quillahuamán Cruz','921098765','Marta Quillahuamán (esposa)','921000888','Mz. K Lt. 2, Nuevo Horizonte','Cerca del colegio 5021',75,12,1500,'a','aprobado',26,1,9,30],
+    ['Gladys Vargas Soto','910987654','Raúl Vargas (esposo)','910000999','Jr. Libertad 77','Frente a la losa deportiva',88,20,3500,'al','aprobado',25,1,10,0],
+    ['Andrés Pariona Lazo','998877665','Eva Pariona (esposa)','998000121','Pasaje Las Rosas 14','Casa con tanque azul en la azotea',10,30,1200,'a','aprobado',24,2,8,0],
+    ['Fany Choque Ramos','987001122','Lucho Choque (hijo)','987000232','Av. El Mirador 901','Última casa antes del cerro',90,60,2000,'al','aprobado',24,2,8,30],
+    ['Hilda Condori Pacco','976112233','Tomás Condori (hijo)','976000343','Mz. A Lt. 9, Las Lomas','Junto al comedor popular',22,58,1000,'a','entregado',100,-2,9,0],
+    ['Walter Apaza Gómez','965223344','Lidia Apaza (esposa)','965000454','Jr. Junín 402','Puerta metálica gris',55,58,2000,'al','entregado',99,-2,10,0],
+    ['Rocío Yucra Callo','954334455','Beto Yucra (hermano)','954000565','Av. Principal 15','Frente al paradero',79,38,1500,'a','entregado',130,-3,8,0],
+    ['Dora Silva Paredes','943445566','Nina Silva (hija)','943000676','Calle Los Cedros 33','Cerca de la farmacia',62,60,3000,'al','entregado',60,-1,8,0],
+    ['Ignacio Pari Huayta','932556677','Ceci Pari (esposa)','932000787','Pasaje 5, Mz. C Lt. 1','Casa de adobe, puerta azul',12,18,2000,'a','entregado',58,-1,9,0],
+    ['Santos Lipa Ramos','921667788','Dina Lipa (hija)','921000898','Mz. F Lt. 10','Cerca de la cancha',78,40,1000,'a','rechazado',70],
+    ['Nelly Gómez Arce','910778899','Saúl Gómez (esposo)','910000909','Jr. Los Andes 210','Esquina con bodega verde',18,44,2000,'al','rechazado',55]
+  ];
+  const MOTIVO = {
+    'Santos Lipa Ramos': 'El número de operación no aparece en nuestra cuenta.',
+    'Nelly Gómez Arce': 'El monto pagado no coincide con el total del pedido.'
+  };
+  const pedidos = R.map((r, i) => {
+    const id = i + 1, estado = r[10], hAgo = r[11];
+    const tarifa = hAgo > 60 ? {precio:0.014, mant:35} : {precio:0.015, mant:40};
+    const c = calc(r[8], r[9], tarifa);
+    const creado = ago(hAgo);
+    const o = {
+      id, codigo: 'AG-' + String(id).padStart(3, '0'),
+      nombre: r[0], tel: r[1], contacto: r[2], tel2: r[3], dir: r[4], ref: r[5],
+      x: r[6], y: r[7], zona: (zoneAt(r[6], r[7]) || {}).id,
+      litros: r[8], serv: r[9], tarifa, total: c.total, agua: c.agua, limp: c.limp,
+      pago: {metodo: METODOS[i % 4], op: String(4000000 + i * 7919 + 13), fecha: dayKey(creado), monto: c.total},
+      estado, creado, prog: null, orden: null, motivo: MOTIVO[r[0]] || '', entregadoEn: null
+    };
+    if (estado === 'aprobado' || estado === 'entregado') o.prog = atDay(r[12], r[13], r[14]);
+    if (estado === 'entregado') { o.entregadoEn = o.prog; o.orden = 1; }
+    return o;
+  });
+  return {
+    v: 1, seq: R.length,
+    tarifas: {precio: 0.015, mant: 40, desde: ago(50)},
+    tarifaLog: [{desde: ago(130), precio: 0.014, mant: 35}, {desde: ago(50), precio: 0.015, mant: 40}],
+    config: {cap: 10000, vel: 22, parada: 8, lpm: 300, pago: 'Yape o Plin: 900 123 456\nBCP cuenta corriente: 194-1234567-0-12\nTitular: Distribuidora de Agua Aguaruta'},
+    pedidos, session: {tel: ''}, ui: {role: 'poblador'}
+  };
+}
+function load() {
+  try {
+    const raw = localStorage.getItem(KEY);
+    if (raw) { const d = JSON.parse(raw); if (d && d.v === 1 && Array.isArray(d.pedidos)) return d; }
+  } catch (e) {}
+  return seed();
+}
+function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+
+/* ============================== Avisos y ventana ============================== */
+let toastT = null;
+function toast(msg) {
+  const t = $('toast'); t.textContent = msg; t.hidden = false;
+  clearTimeout(toastT); toastT = setTimeout(() => { t.hidden = true; }, 3200);
+}
+let lastFocus = null;
+function openModal(html) {
+  lastFocus = document.activeElement;
+  $('modal-box').innerHTML = html; $('modal').hidden = false;
+  const f = $('modal-box').querySelector('input,select,textarea,button'); if (f) f.focus();
+}
+function closeModal() { $('modal').hidden = true; $('modal-box').innerHTML = ''; if (lastFocus && lastFocus.focus) lastFocus.focus(); }
+$('modal').addEventListener('mousedown', e => { if (e.target === $('modal')) closeModal(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('modal').hidden) closeModal(); });
+
+/* ============================== Navegación por rol ============================== */
+const TABS = {
+  poblador: [['solicitar', 'Solicitar agua'], ['mis-pedidos', 'Mis pedidos']],
+  distribuidor: [['pedidos', 'Pedidos'], ['ruta', 'Ruta de entrega'], ['tarifas', 'Tarifas'], ['reportes', 'Reportes']]
+};
+const roleOf = v => TABS.poblador.some(t => t[0] === v) ? 'poblador' : 'distribuidor';
+let current = '';
+function go(v) { try { location.hash = v; } catch (e) {} show(v); }
+function show(v) {
+  const all = TABS.poblador.concat(TABS.distribuidor).map(t => t[0]);
+  if (!all.includes(v)) v = TABS[S.ui.role || 'poblador'][0][0];
+  current = v;
+  const role = roleOf(v); S.ui.role = role; save();
+  $('role-poblador').setAttribute('aria-pressed', role === 'poblador');
+  $('role-distribuidor').setAttribute('aria-pressed', role === 'distribuidor');
+  all.forEach(n => { $('v-' + n).hidden = n !== v; });
+  renderTabs(); renderView();
+}
+function renderTabs() {
+  const pend = S.pedidos.filter(o => o.estado === 'pendiente').length;
+  $('tabs').innerHTML = TABS[S.ui.role].map(t =>
+    '<button type="button" data-go="' + t[0] + '"' + (t[0] === current ? ' aria-current="page"' : '') + '>' + t[1] +
+    (t[0] === 'pedidos' && pend ? '<span class="count" title="Pedidos por validar">' + pend + '</span>' : '') + '</button>').join('');
+}
+function renderView() {
+  ({solicitar: renderSolicitar, 'mis-pedidos': renderMis, pedidos: renderPedidos, ruta: renderRuta, tarifas: renderTarifas, reportes: renderReportes})[current]();
+}
+function refresh() { renderTabs(); renderView(); }
+$('tabs').addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b) go(b.dataset.go); });
+$('role-poblador').addEventListener('click', () => go('solicitar'));
+$('role-distribuidor').addEventListener('click', () => go('pedidos'));
+window.addEventListener('hashchange', () => { const v = location.hash.slice(1); if (v && v !== current) show(v); });
+
+/* ============================== POBLADOR: solicitar ============================== */
+const LT_CHIPS = [500, 1000, 2000, 3000, 5000];
+function initSolicitar() {
+  $('p-sector').innerHTML = '<option value="">Elige tu sector</option>' + ZONES.map(z => '<option value="' + z.id + '">' + esc(z.nombre) + '</option>').join('');
+  $('lt-chips').innerHTML = LT_CHIPS.map(n => '<button type="button" class="chip" data-lt="' + n + '">' + n.toLocaleString('es-PE') + ' L</button>').join('');
+  $('p-fecha').value = dayKey(new Date());
+  $('p-fecha').max = dayKey(new Date());
+}
+function currentPin() {
+  const x = parseFloat($('pin-x').value), y = parseFloat($('pin-y').value);
+  return isFinite(x) && isFinite(y) ? {x, y} : null;
+}
+function fireInput(el) { el.dispatchEvent(new Event('input', {bubbles: true})); }
+function setPin(x, y, silent) {
+  const z = zoneAt(x, y);
+  if (!z) { if (!silent) toast('Ese punto está fuera de la zona de cobertura.'); return; }
+  $('pin-x').value = x; $('pin-y').value = y; $('p-sector').value = z.id;
+  fireInput($('pin-x')); fireInput($('pin-y'));
+  drawPob();
+}
+function drawPob() {
+  const p = currentPin(), z = p ? zoneAt(p.x, p.y) : zoneById($('p-sector').value);
+  drawMap($('map-pob'), {zone: z && z.id, pins: p ? [{x: p.x, y: p.y, title: 'Tu vivienda'}] : []});
+  $('pin-hint').textContent = p ? 'Vivienda marcada en ' + (z ? z.nombre : '') + '. Toca otro punto para moverla.' : 'Toca el mapa dentro de tu sector para marcar tu casa.';
+}
+function updateResumen() {
+  const t = S.tarifas;
+  const litros = Math.max(0, parseInt($('p-litros').value, 10) || 0);
+  const serv = document.querySelector('input[name="serv"]:checked').value;
+  const c = calc(litros, serv, t);
+  $('opt-a').textContent = 'Pagas solo el volumen, S/ ' + t.precio.toLocaleString('es-PE', {minimumFractionDigits:3}) + ' por litro';
+  $('opt-al').textContent = 'Agua más limpieza del cilindro, ' + money(t.mant) + ' fijos';
+  $('resumen').innerHTML =
+    '<div><span>Agua: ' + lit(litros) + ' × S/ ' + t.precio.toLocaleString('es-PE', {minimumFractionDigits:3}) + '</span><span class="num">' + money(c.agua) + '</span></div>' +
+    (serv === 'al' ? '<div><span>Limpieza y mantenimiento del cilindro</span><span class="num">' + money(c.limp) + '</span></div>' : '') +
+    '<div class="total"><span>Total a pagar</span><span class="num">' + money(c.total) + '</span></div>';
+  $('p-monto').value = money(c.total);
+  document.querySelectorAll('#lt-chips .chip').forEach(b => b.setAttribute('aria-pressed', String(parseInt(b.dataset.lt, 10) === litros)));
+  $('p-litros').max = S.config.cap;
+}
+function renderSolicitar() {
+  $('pay-info').innerHTML = '<b>Paga primero, luego registra el pedido.</b><br>' + esc(S.config.pago).replace(/\n/g, '<br>');
+  updateResumen(); drawPob();
+}
+$('lt-chips').addEventListener('click', e => { const b = e.target.closest('[data-lt]'); if (b) { $('p-litros').value = b.dataset.lt; fireInput($('p-litros')); } });
+['p-litros'].forEach(id => $(id).addEventListener('input', updateResumen));
+document.querySelectorAll('input[name="serv"]').forEach(r => r.addEventListener('change', updateResumen));
+$('p-sector').addEventListener('change', () => {
+  const z = zoneById($('p-sector').value), p = currentPin();
+  if (z && !(p && zoneAt(p.x, p.y) && zoneAt(p.x, p.y).id === z.id)) setPin(z.x + z.w / 2, z.y + z.h / 2 + 2);
+  else drawPob();
+});
+$('map-pob').addEventListener('click', e => { const p = svgPoint($('map-pob'), e); setPin(p.x, p.y); });
+['pin-x', 'pin-y'].forEach(id => $(id).addEventListener('input', drawPob));
+
+function setErr(id, msg) {
+  const el = $('e-' + id); if (el) el.textContent = msg || '';
+  const f = $(id); if (f) { if (msg) f.setAttribute('aria-invalid', 'true'); else f.removeAttribute('aria-invalid'); }
+}
+function validarPedido() {
+  const e = {}, v = {
+    nombre: $('p-nombre').value.trim(), tel: digits($('p-tel').value), contacto: $('p-contacto').value.trim(), tel2: digits($('p-tel2').value),
+    dir: $('p-dir').value.trim(), ref: $('p-ref').value.trim(), pin: currentPin(),
+    litros: parseInt($('p-litros').value, 10), serv: document.querySelector('input[name="serv"]:checked').value,
+    metodo: $('p-metodo').value, op: $('p-op').value.trim().toUpperCase(), fecha: $('p-fecha').value, ok: $('p-ok').checked
+  };
+  if (v.nombre.length < 3) e['p-nombre'] = 'Escribe tu nombre completo.';
+  if (!/^9\d{8}$/.test(v.tel)) e['p-tel'] = 'Ingresa un celular de 9 dígitos que empiece con 9.';
+  if (v.contacto.length < 3) e['p-contacto'] = 'Indica el nombre de un familiar de contacto.';
+  if (v.tel2 && !/^\d{7,9}$/.test(v.tel2)) e['p-tel2'] = 'Ese número no parece válido.';
+  if (v.dir.length < 5) e['p-dir'] = 'Escribe tu dirección, manzana y lote.';
+  if (v.ref.length < 5) e['p-ref'] = 'Describe un punto de referencia para que el chofer te encuentre.';
+  if (!$('p-sector').value) e['p-sector'] = 'Elige tu sector.';
+  if (!v.pin) e['pin'] = 'Marca tu vivienda en el mapa.';
+  if (!(v.litros >= 100)) e['p-litros'] = 'Pide al menos 100 litros.';
+  else if (v.litros > S.config.cap) e['p-litros'] = 'El máximo por pedido es ' + lit(S.config.cap) + ', la capacidad del camión.';
+  if (!v.metodo) e['p-metodo'] = 'Elige cómo pagaste.';
+  if (!/^[A-Z0-9]{6,14}$/.test(v.op)) e['p-op'] = 'Escribe el número de operación del comprobante (6 a 14 caracteres).';
+  else if (S.pedidos.some(o => o.pago.op.toUpperCase() === v.op)) e['p-op'] = 'Ese número de operación ya fue registrado en otro pedido.';
+  if (!v.fecha) e['p-fecha'] = 'Indica la fecha del pago.';
+  else if (v.fecha > dayKey(new Date())) e['p-fecha'] = 'La fecha del pago no puede ser futura.';
+  if (!v.ok) e['p-ok'] = 'Confirma que realizaste el pago.';
+  return {e, v};
+}
+const FIELDS = ['p-nombre','p-tel','p-contacto','p-tel2','p-dir','p-ref','p-sector','pin','p-litros','p-metodo','p-op','p-fecha','p-ok'];
+$('form-sol').addEventListener('submit', ev => {
+  ev.preventDefault();
+  const {e, v} = validarPedido();
+  FIELDS.forEach(id => setErr(id, e[id]));
+  const first = FIELDS.find(id => e[id]);
+  if (first) { const f = $(first) || $('p-sector'); if (f && f.focus && first !== 'pin') f.focus(); else $('map-pob').scrollIntoView({block:'center'}); toast('Revisa los campos marcados.'); return; }
+  const t = {precio: S.tarifas.precio, mant: S.tarifas.mant}, c = calc(v.litros, v.serv, t);
+  S.seq += 1;
+  const o = {
+    id: S.seq, codigo: 'AG-' + String(S.seq).padStart(3, '0'),
+    nombre: v.nombre, tel: v.tel, contacto: v.contacto, tel2: v.tel2, dir: v.dir, ref: v.ref,
+    x: v.pin.x, y: v.pin.y, zona: zoneAt(v.pin.x, v.pin.y).id,
+    litros: v.litros, serv: v.serv, tarifa: t, total: c.total, agua: c.agua, limp: c.limp,
+    pago: {metodo: v.metodo, op: v.op, fecha: v.fecha, monto: c.total},
+    estado: 'pendiente', creado: new Date().toISOString(), prog: null, orden: null, motivo: '', entregadoEn: null
+  };
+  S.pedidos.push(o); S.session.tel = v.tel; save();
+  $('cf-code').textContent = 'Pedido ' + o.codigo + ' registrado';
+  $('cf-text').textContent = 'Recibimos tu pago de ' + money(o.total) + ' por ' + lit(o.litros) + '. El distribuidor lo revisará y te confirmará la fecha y la hora de entrega.';
+  $('cf-sum').innerHTML = '<div><span>Servicio</span><span>' + esc(SERV[o.serv]) + '</span></div><div><span>Sector</span><span>' + esc(zoneById(o.zona).nombre) + '</span></div><div><span>Medio de pago</span><span>' + esc(o.pago.metodo) + ' · ' + esc(o.pago.op) + '</span></div><div class="total"><span>Total pagado</span><span class="num">' + money(o.total) + '</span></div>';
+  $('confirm').hidden = false; $('form-sol').hidden = true;
+  $('mp-q').value = v.tel;
+  resetFormSol(); renderTabs(); window.scrollTo(0, 0);
+});
+function resetFormSol() {
+  ['p-nombre','p-tel','p-contacto','p-tel2','p-dir','p-ref','p-op'].forEach(id => { $(id).value = ''; });
+  $('p-sector').value = ''; $('pin-x').value = ''; $('pin-y').value = ''; $('p-metodo').value = '';
+  $('p-litros').value = 1000; $('serv-a').checked = true; $('p-ok').checked = false; $('p-fecha').value = dayKey(new Date());
+  FIELDS.forEach(id => setErr(id, ''));
+  updateResumen(); drawPob();
+}
+$('cf-otro').addEventListener('click', () => { $('confirm').hidden = true; $('form-sol').hidden = false; });
+$('cf-mis').addEventListener('click', () => { $('confirm').hidden = true; $('form-sol').hidden = false; go('mis-pedidos'); });
+
+/* ============================== POBLADOR: mis pedidos ============================== */
+function estadoPoblador(o) {
+  if (o.estado === 'pendiente') return '<div class="note">Tu pago está en revisión. El distribuidor confirmará si acepta el pedido y te asignará fecha y hora.</div>';
+  if (o.estado === 'aprobado') return '<div class="note ok"><b>Pedido aceptado.</b> El camión llegará el <b>' + esc(fmtDT(o.prog)) + '</b>. Deja el cilindro accesible' + (o.serv === 'al' ? ' y vacío para la limpieza' : '') + '.</div>';
+  if (o.estado === 'entregado') return '<div class="note ok"><b>Entregado</b> el ' + esc(fmtDT(o.entregadoEn || o.prog)) + '.</div>';
+  return '<div class="note bad"><b>Pedido rechazado.</b> ' + esc(o.motivo || 'Sin detalle.') + ' Pide la devolución de ' + money(o.total) + ' con tu número de operación ' + esc(o.pago.op) + '.</div>';
+}
+function renderMis() {
+  if (!$('mp-q').value && S.session.tel) $('mp-q').value = S.session.tel;
+  const q = $('mp-q').value.trim(), qd = digits(q), qc = q.toLowerCase();
+  const out = $('mp-list');
+  if (!q) { out.innerHTML = '<div class="empty">Escribe tu celular o el código de tu pedido para consultarlo.</div>'; return; }
+  const rows = S.pedidos.filter(o => (qd.length >= 7 && o.tel === qd) || o.codigo.toLowerCase() === qc).sort((a, b) => b.creado.localeCompare(a.creado));
+  if (!rows.length) { out.innerHTML = '<div class="empty">No encontramos pedidos con ese dato. Revisa el número o prueba con el celular de ejemplo.</div>'; return; }
+  out.innerHTML = rows.map(o =>
+    '<article class="order s-' + o.estado + '"><div><div class="oh"><span class="code">' + esc(o.codigo) + '</span><span class="badge b-' + o.estado + '">' + ESTADO[o.estado] + '</span></div>' +
+    '<div class="meta"><span>' + lit(o.litros) + ' · ' + esc(SERV[o.serv]) + '</span><span class="muted">' + esc(o.dir) + ', ' + esc(zoneById(o.zona).nombre) + '</span><span class="muted small">Registrado el ' + esc(fmtDT(o.creado)) + ' · tarifa S/ ' + o.tarifa.precio.toLocaleString('es-PE', {minimumFractionDigits:3}) + ' por litro</span></div></div>' +
+    '<div class="side"><span class="big num">' + money(o.total) + '</span><span class="muted small">' + esc(o.pago.metodo) + ' · ' + esc(o.pago.op) + '</span></div>' +
+    '<div class="state">' + estadoPoblador(o) + '</div></article>').join('');
+}
+$('mp-buscar').addEventListener('click', renderMis);
+$('mp-q').addEventListener('keydown', e => { if (e.key === 'Enter') renderMis(); });
+$('mp-demo').addEventListener('click', () => { $('mp-q').value = '987654321'; fireInput($('mp-q')); renderMis(); });
+
+/* ============================== DISTRIBUIDOR: pedidos ============================== */
+let filtro = 'pendiente';
+function dayLoad(key, excludeId) {
+  const arr = S.pedidos.filter(o => o.estado === 'aprobado' && o.prog && dayKey(o.prog) === key && o.id !== excludeId);
+  return {n: arr.length, l: arr.reduce((s, o) => s + o.litros, 0)};
+}
+function renderPedidos() {
+  const counts = {pendiente: 0, aprobado: 0, rechazado: 0, entregado: 0};
+  S.pedidos.forEach(o => counts[o.estado]++);
+  const chips = [['pendiente', 'En revisión'], ['aprobado', 'Aceptados'], ['entregado', 'Entregados'], ['rechazado', 'Rechazados'], ['todos', 'Todos']];
+  $('pd-chips').innerHTML = chips.map(c => '<button type="button" class="chip" data-f="' + c[0] + '" aria-pressed="' + (filtro === c[0]) + '">' + c[1] + ' (' + (c[0] === 'todos' ? S.pedidos.length : counts[c[0]]) + ')</button>').join('');
+  let rows = S.pedidos.filter(o => filtro === 'todos' || o.estado === filtro);
+  rows.sort((a, b) => filtro === 'pendiente' ? a.creado.localeCompare(b.creado) : filtro === 'aprobado' ? (a.prog || '').localeCompare(b.prog || '') : b.creado.localeCompare(a.creado));
+  if (!rows.length) { $('pd-list').innerHTML = '<div class="empty">No hay pedidos en esta lista.</div>'; return; }
+  const opCount = {}; S.pedidos.forEach(o => { const k = o.pago.op.toUpperCase(); opCount[k] = (opCount[k] || 0) + 1; });
+  $('pd-list').innerHTML = rows.map(o => {
+    const z = zoneById(o.zona), cur = calc(o.litros, o.serv, S.tarifas).total;
+    const tags = [];
+    if (o.estado === 'pendiente' && Math.abs(cur - o.total) > 0.004) tags.push('<span class="tag warn" title="Con la tarifa vigente el total sería ' + money(cur) + '">Tarifa distinta a la vigente</span>');
+    if (opCount[o.pago.op.toUpperCase()] > 1) tags.push('<span class="tag bad">Número de operación repetido</span>');
+    let acts = '';
+    if (o.estado === 'pendiente') acts = '<button class="btn good sm" data-act="aceptar" data-id="' + o.id + '">Aceptar y programar</button><button class="btn danger sm" data-act="rechazar" data-id="' + o.id + '">Rechazar</button>';
+    if (o.estado === 'aprobado') acts = '<button class="btn sm" data-act="reprogramar" data-id="' + o.id + '">Reprogramar</button><button class="btn sm" data-act="entregar" data-id="' + o.id + '">Marcar entregado</button>';
+    return '<article class="order s-' + o.estado + '"><div><div class="oh"><span class="code">' + esc(o.codigo) + '</span><span class="badge b-' + o.estado + '">' + ESTADO[o.estado] + '</span>' + tags.join('') + '</div>' +
+      '<div class="meta"><b>' + esc(o.nombre) + '</b>' +
+      '<span>' + lit(o.litros) + ' · ' + esc(SERV[o.serv]) + '</span>' +
+      '<span class="muted">' + esc(o.dir) + ' · ' + esc(z.nombre) + ' · Ref.: ' + esc(o.ref) + '</span>' +
+      '<span class="muted">Cel. ' + esc(o.tel) + ' · ' + esc(o.contacto) + (o.tel2 ? ' ' + esc(o.tel2) : '') + '</span>' +
+      '<span class="muted small">Registrado ' + esc(fmtDT(o.creado)) + '</span></div></div>' +
+      '<div class="side"><span class="big num">' + money(o.total) + '</span><span class="small">Pago: ' + esc(o.pago.metodo) + '</span><span class="muted small">Op. ' + esc(o.pago.op) + ' · ' + esc(fmtD(o.pago.fecha + 'T00:00')) + '</span></div>' +
+      (o.prog && o.estado !== 'rechazado' ? '<div class="state"><span class="tag">Programado: ' + esc(fmtDT(o.prog)) + '</span></div>' : '') +
+      (o.estado === 'rechazado' ? '<div class="state note bad">Motivo: ' + esc(o.motivo) + ' Devolver ' + money(o.total) + '.</div>' : '') +
+      (acts ? '<div class="acts">' + acts + '</div>' : '') + '</article>';
+  }).join('');
+}
+$('pd-chips').addEventListener('click', e => { const b = e.target.closest('[data-f]'); if (b) { filtro = b.dataset.f; renderPedidos(); } });
+$('pd-list').addEventListener('click', e => {
+  const b = e.target.closest('[data-act]'); if (!b) return;
+  const o = S.pedidos.find(x => x.id === parseInt(b.dataset.id, 10)); if (!o) return;
+  if (b.dataset.act === 'aceptar' || b.dataset.act === 'reprogramar') modalProgramar(o, b.dataset.act === 'reprogramar');
+  if (b.dataset.act === 'rechazar') modalRechazar(o);
+  if (b.dataset.act === 'entregar') { marcarEntregado(o); refresh(); }
+});
+function marcarEntregado(o) { o.estado = 'entregado'; o.entregadoEn = new Date().toISOString(); save(); toast(o.codigo + ' marcado como entregado.'); }
+function modalProgramar(o, repro) {
+  const dflt = new Date(); dflt.setDate(dflt.getDate() + 1); dflt.setHours(8, 0, 0, 0);
+  const val = o.prog ? toInput(o.prog) : toInput(dflt);
+  openModal('<h3 id="modal-title">' + (repro ? 'Reprogramar' : 'Aceptar') + ' ' + esc(o.codigo) + '</h3>' +
+    '<p class="muted">' + esc(o.nombre) + ' · ' + lit(o.litros) + ' · ' + money(o.total) + ' pagados con ' + esc(o.pago.metodo) + ' (op. ' + esc(o.pago.op) + ').</p>' +
+    '<div class="field"><label for="m-fecha">Fecha y hora de atención</label><input id="m-fecha" type="datetime-local" value="' + val + '" min="' + toInput(new Date()) + '"><div class="err" id="m-err"></div></div>' +
+    '<div class="note" id="m-load"></div>' +
+    '<div class="btns"><button class="btn good" id="m-ok" type="button">' + (repro ? 'Guardar nueva hora' : 'Aceptar y programar') + '</button><button class="btn" id="m-cancel" type="button">Cancelar</button></div>');
+  const upd = () => {
+    const v = $('m-fecha').value; if (!v) { $('m-load').textContent = ''; return; }
+    const k = v.slice(0, 10), L = dayLoad(k, o.id), tot = L.l + o.litros, cap = S.config.cap;
+    $('m-load').innerHTML = 'El ' + esc(fmtDay(k)) + ' ya hay <b>' + L.n + '</b> entregas aceptadas (' + lit(L.l) + '). Con este pedido serían ' + lit(tot) + (tot > cap ? '. <b>Supera la capacidad del camión (' + lit(cap) + ')</b>: necesitarás ' + Math.ceil(tot / cap) + ' viajes.' : ', dentro de la capacidad del camión.');
+  };
+  $('m-fecha').addEventListener('input', upd); upd();
+  $('m-cancel').addEventListener('click', closeModal);
+  $('m-ok').addEventListener('click', () => {
+    const v = $('m-fecha').value;
+    if (!v) { $('m-err').textContent = 'Elige la fecha y la hora.'; return; }
+    if (new Date(v) < new Date(Date.now() - 60000)) { $('m-err').textContent = 'La hora no puede estar en el pasado.'; return; }
+    const oldDay = o.prog ? dayKey(o.prog) : null;
+    o.estado = 'aprobado'; o.prog = new Date(v).toISOString(); o.motivo = '';
+    if (oldDay !== dayKey(o.prog)) o.orden = null;
+    save(); closeModal(); toast(o.codigo + ' programado para ' + fmtDT(o.prog) + '.'); refresh();
+  });
+}
+function modalRechazar(o) {
+  openModal('<h3 id="modal-title">Rechazar ' + esc(o.codigo) + '</h3>' +
+    '<p class="muted">' + esc(o.nombre) + ' pagó ' + money(o.total) + ' con ' + esc(o.pago.metodo) + ' (op. ' + esc(o.pago.op) + '). El poblador verá el motivo y deberá pedir la devolución.</p>' +
+    '<div class="field"><label for="m-motivo">Motivo</label><select id="m-motivo"><option>El número de operación no aparece en nuestra cuenta.</option><option>El monto pagado no coincide con el total del pedido.</option><option>El número de operación ya fue usado en otro pedido.</option><option>No podemos atender esa vivienda con el camión.</option><option value="otro">Otro motivo</option></select></div>' +
+    '<div class="field" id="m-otro-w" hidden><label for="m-otro">Describe el motivo</label><input id="m-otro"><div class="err" id="m-err"></div></div>' +
+    '<div class="btns"><button class="btn danger" id="m-ok" type="button">Rechazar pedido</button><button class="btn" id="m-cancel" type="button">Cancelar</button></div>');
+  $('m-motivo').addEventListener('change', () => { $('m-otro-w').hidden = $('m-motivo').value !== 'otro'; });
+  $('m-cancel').addEventListener('click', closeModal);
+  $('m-ok').addEventListener('click', () => {
+    let m = $('m-motivo').value;
+    if (m === 'otro') { m = $('m-otro').value.trim(); if (m.length < 4) { $('m-err').textContent = 'Escribe el motivo para el poblador.'; return; } }
+    o.estado = 'rechazado'; o.motivo = m; o.prog = null; o.orden = null;
+    save(); closeModal(); toast(o.codigo + ' rechazado.'); refresh();
+  });
+}
+
+/* ============================== DISTRIBUIDOR: ruta ============================== */
+function pathLen(seq) { let d = 0, p = DEPOT; seq.forEach(s => { d += dist(p, s); p = s; }); return d + dist(p, DEPOT); }
+function optimizar(stops) {
+  const n = stops.length; if (n <= 1) return stops.slice();
+  if (n <= 8) { // exacto
+    let best = null, bl = Infinity;
+    const rec = (seq, left, len, last) => {
+      if (len >= bl) return;
+      if (!left.length) { const t = len + dist(last, DEPOT); if (t < bl) { bl = t; best = seq.slice(); } return; }
+      left.forEach((s, i) => { const rest = left.slice(0, i).concat(left.slice(i + 1)); seq.push(s); rec(seq, rest, len + dist(last, s), s); seq.pop(); });
+    };
+    rec([], stops.slice(), 0, DEPOT); return best;
+  }
+  let seq = [], left = stops.slice(), p = DEPOT; // vecino más cercano + 2-opt
+  while (left.length) { let bi = 0; left.forEach((s, i) => { if (dist(p, s) < dist(p, left[bi])) bi = i; }); p = left.splice(bi, 1)[0]; seq.push(p); }
+  let improved = true;
+  while (improved) {
+    improved = false;
+    for (let i = 0; i < n - 1; i++) for (let j = i + 1; j < n; j++) {
+      const cand = seq.slice(0, i).concat(seq.slice(i, j + 1).reverse(), seq.slice(j + 1));
+      if (pathLen(cand) < pathLen(seq) - 1e-9) { seq = cand; improved = true; }
+    }
+  }
+  return seq;
+}
+function routeStops(day) {
+  const arr = S.pedidos.filter(o => o.estado === 'aprobado' && o.prog && dayKey(o.prog) === day);
+  return arr.sort((a, b) => (a.orden == null ? 1e9 : a.orden) - (b.orden == null ? 1e9 : b.orden) || a.prog.localeCompare(b.prog));
+}
+function etas(seq, day, start) {
+  let t = new Date(day + 'T' + (start || '08:00')), p = DEPOT; const out = [];
+  seq.forEach(s => {
+    const d = dist(p, s); t = new Date(t.getTime() + d / S.config.vel * 3600e3);
+    const arr = new Date(t), svc = S.config.parada + s.litros / S.config.lpm;
+    t = new Date(t.getTime() + svc * 60e3); out.push({arr, d, svc}); p = s;
+  });
+  const back = dist(p, DEPOT), fin = new Date(t.getTime() + back / S.config.vel * 3600e3);
+  return {out, back, fin};
+}
+function defaultDay() {
+  const today = dayKey(new Date());
+  const days = [...new Set(S.pedidos.filter(o => o.estado === 'aprobado' && o.prog).map(o => dayKey(o.prog)))].sort();
+  return days.find(d => d >= today) || days[0] || today;
+}
+function renderRuta() {
+  if (!$('rt-date').value) $('rt-date').value = defaultDay();
+  const day = $('rt-date').value, start = $('rt-start').value || '08:00';
+  const stops = routeStops(day);
+  const done = S.pedidos.filter(o => o.estado === 'entregado' && o.prog && dayKey(o.prog) === day);
+  const ordered = stops.length && stops.every(s => s.orden != null);
+  const E = etas(stops, day, start), total = pathLen(stops);
+  const base = stops.slice().sort((a, b) => a.prog.localeCompare(b.prog)), baseLen = pathLen(base);
+  const liters = stops.reduce((s, o) => s + o.litros, 0), cap = S.config.cap, trips = Math.max(1, Math.ceil(liters / cap));
+  const dur = stops.length ? Math.round((E.fin - new Date(day + 'T' + start)) / 60000) : 0;
+  let sum = '';
+  if (stops.length) {
+    sum = '<div class="kpis"><div class="kpi"><small>Paradas</small><b>' + stops.length + '</b><em>' + (ordered ? 'Ruta ordenada' : 'Aún sin ordenar') + '</em></div>' +
+      '<div class="kpi' + (liters > cap ? ' warnk' : '') + '"><small>Carga del día</small><b>' + lit(liters) + '</b><em>' + (liters > cap ? 'Supera ' + lit(cap) + ': ' + trips + ' viajes' : 'Capacidad ' + lit(cap)) + '</em></div>' +
+      '<div class="kpi hl"><small>Distancia estimada</small><b>' + km(total) + '</b><em>' + (ordered && baseLen > total + 0.01 ? 'Ahorro de ' + km(baseLen - total) + ' (' + Math.round((baseLen - total) / baseLen * 100) + '%) frente al orden por hora' : 'Orden actual de la lista') + '</em></div>' +
+      '<div class="kpi"><small>Duración estimada</small><b>' + Math.floor(dur / 60) + ' h ' + pad(dur % 60) + ' min</b><em>Regreso a planta ' + esc(fmtT(E.fin)) + '</em></div></div>';
+  }
+  $('rt-sum').innerHTML = sum;
+  let h = '';
+  if (!stops.length) h += '<div class="empty">No hay pedidos aceptados para el ' + esc(fmtDay(day)) + '. Acepta pedidos en la pestaña Pedidos y asígnales este día.</div>';
+  stops.forEach((s, i) => {
+    h += '<div class="stop"><div class="n' + (s.orden == null ? ' grey' : '') + '">' + (i + 1) + '</div><div class="meta" style="min-width:0"><b>' + esc(s.nombre) + '</b> <span class="muted small">' + esc(s.codigo) + '</span>' +
+      '<div>' + lit(s.litros) + ' · ' + esc(SERV[s.serv]) + '</div><div class="muted small">' + esc(s.dir) + ' · ' + esc(zoneById(s.zona).nombre) + ' · Cel. ' + esc(s.tel) + '</div>' +
+      '<div class="small">' + km(E.out[i].d) + ' desde ' + (i ? 'la parada anterior' : 'la planta') + ' · llega ~<b>' + esc(fmtT(E.out[i].arr)) + '</b> · hora programada ' + esc(fmtT(s.prog)) + '</div></div>' +
+      '<div class="acts"><button class="btn sm" data-r="up" data-id="' + s.id + '" aria-label="Subir parada"' + (i === 0 ? ' disabled' : '') + '>Subir</button><button class="btn sm" data-r="down" data-id="' + s.id + '" aria-label="Bajar parada"' + (i === stops.length - 1 ? ' disabled' : '') + '>Bajar</button><button class="btn good sm" data-r="ok" data-id="' + s.id + '">Entregado</button></div></div>';
+  });
+  if (done.length) {
+    h += '<h3 style="margin-top:6px">Entregadas este día</h3>';
+    done.forEach(s => { h += '<div class="stop done"><div class="n done">✓</div><div class="meta"><b>' + esc(s.nombre) + '</b> <span class="muted small">' + esc(s.codigo) + '</span><div>' + lit(s.litros) + ' · ' + esc(zoneById(s.zona).nombre) + '</div></div><div></div></div>'; });
+  }
+  $('rt-list').innerHTML = h;
+  const pins = stops.map((s, i) => ({x: s.x, y: s.y, label: String(i + 1), cls: s.orden == null ? 'grey' : '', title: s.codigo + ' ' + s.nombre}))
+    .concat(done.map(s => ({x: s.x, y: s.y, cls: 'done', title: s.codigo + ' entregado'})));
+  drawMap($('map-rt'), {pins, route: ordered ? stops : []});
+  $('rt-opt').disabled = stops.length < 2; $('rt-apply').disabled = !ordered;
+}
+$('rt-date').addEventListener('input', renderRuta); $('rt-start').addEventListener('input', renderRuta);
+$('rt-opt').addEventListener('click', () => {
+  const stops = routeStops($('rt-date').value), best = optimizar(stops), before = pathLen(stops.slice().sort((a, b) => a.prog.localeCompare(b.prog)));
+  best.forEach((s, i) => { s.orden = i + 1; }); save(); renderRuta();
+  toast('Ruta ordenada por cercanía: ' + km(pathLen(best)) + (before > pathLen(best) + 0.01 ? ', ahorras ' + km(before - pathLen(best)) + '.' : '.'));
+});
+$('rt-apply').addEventListener('click', () => {
+  const day = $('rt-date').value, stops = routeStops(day), E = etas(stops, day, $('rt-start').value || '08:00');
+  stops.forEach((s, i) => { const d = new Date(E.out[i].arr); d.setMinutes(Math.round(d.getMinutes() / 5) * 5, 0, 0); s.prog = d.toISOString(); });
+  save(); renderRuta(); toast('Horas de entrega actualizadas. Los pobladores verán la nueva hora.');
+});
+$('rt-list').addEventListener('click', e => {
+  const b = e.target.closest('[data-r]'); if (!b) return;
+  const day = $('rt-date').value, stops = routeStops(day), i = stops.findIndex(s => s.id === parseInt(b.dataset.id, 10)); if (i < 0) return;
+  if (b.dataset.r === 'ok') { marcarEntregado(stops[i]); refresh(); return; }
+  const j = b.dataset.r === 'up' ? i - 1 : i + 1; if (j < 0 || j >= stops.length) return;
+  const t = stops[i]; stops[i] = stops[j]; stops[j] = t; stops.forEach((s, k) => { s.orden = k + 1; });
+  save(); renderRuta();
+});
+
+/* ============================== DISTRIBUIDOR: tarifas ============================== */
+function renderTarifas() {
+  const t = S.tarifas, c = S.config;
+  $('t-precio').value = t.precio; $('t-mant').value = t.mant; $('t-cap').value = c.cap; $('t-vel').value = c.vel; $('t-parada').value = c.parada; $('t-lpm').value = c.lpm; $('t-pago').value = c.pago;
+  prevTar();
+  $('t-log').innerHTML = S.tarifaLog.slice().reverse().map((r, i) => '<tr><td>' + esc(fmtD(r.desde)) + (i === 0 ? ' <span class="badge b-aprobado">Vigente</span>' : '') + '</td><td class="r">S/ ' + r.precio.toLocaleString('es-PE', {minimumFractionDigits:3}) + '</td><td class="r">' + money(r.mant) + '</td></tr>').join('');
+}
+function prevTar() {
+  const p = parseFloat($('t-precio').value) || 0, m = parseFloat($('t-mant').value) || 0;
+  $('t-prev').innerHTML = [1000, 2000, 5000].map(l => '<div><span>' + lit(l) + ' solo agua</span><span class="num">' + money(round2(l * p)) + '</span></div><div class="muted"><span>' + lit(l) + ' con limpieza</span><span class="num">' + money(round2(l * p + m)) + '</span></div>').join('');
+}
+['t-precio', 't-mant'].forEach(id => $(id).addEventListener('input', prevTar));
+$('form-tar').addEventListener('submit', ev => {
+  ev.preventDefault();
+  const v = {precio: parseFloat($('t-precio').value), mant: parseFloat($('t-mant').value), cap: parseInt($('t-cap').value, 10), vel: parseFloat($('t-vel').value), parada: parseFloat($('t-parada').value), lpm: parseFloat($('t-lpm').value)}, e = {};
+  if (!(v.precio > 0)) e['t-precio'] = 'Ingresa un precio mayor que cero.';
+  if (!(v.mant >= 0)) e['t-mant'] = 'Ingresa un monto de 0 o más.';
+  if (!(v.cap >= 500)) e['t-cap'] = 'La capacidad mínima es 500 litros.';
+  if (!(v.vel >= 5)) e['t-vel'] = 'Usa al menos 5 km/h.';
+  if (!(v.parada >= 0)) e['t-parada'] = 'Ingresa 0 o más minutos.';
+  if (!(v.lpm >= 10)) e['t-lpm'] = 'Usa al menos 10 litros por minuto.';
+  ['t-precio','t-mant','t-cap','t-vel','t-parada','t-lpm'].forEach(id => setErr(id, e[id]));
+  if (Object.keys(e).length) { toast('Revisa los campos marcados.'); return; }
+  const changed = round2(v.precio * 1000) !== round2(S.tarifas.precio * 1000) || v.mant !== S.tarifas.mant;
+  if (changed) { S.tarifas = {precio: v.precio, mant: v.mant, desde: new Date().toISOString()}; S.tarifaLog.push({desde: S.tarifas.desde, precio: v.precio, mant: v.mant}); }
+  S.config = {cap: v.cap, vel: v.vel, parada: v.parada, lpm: v.lpm, pago: $('t-pago').value.trim() || S.config.pago};
+  save(); renderTarifas(); renderTabs(); toast(changed ? 'Tarifas actualizadas. Se aplican a los pedidos nuevos.' : 'Condiciones guardadas.');
+});
+
+/* ============================== DISTRIBUIDOR: reportes ============================== */
+function reportRows() {
+  const base = $('r-base').value, d = $('r-desde').value, h = $('r-hasta').value, z = $('r-zona').value, sv = $('r-serv').value, es = $('r-estado').value;
+  return S.pedidos.filter(o => {
+    if (z && o.zona !== z) return false;
+    if (sv && o.serv !== sv) return false;
+    if (es && o.estado !== es) return false;
+    if (d || h) { const src = base === 'prog' ? o.prog : o.creado; if (!src) return false; const k = dayKey(src); if (d && k < d) return false; if (h && k > h) return false; }
+    return true;
+  });
+}
+function agg(rows) {
+  const fact = rows.filter(o => o.estado === 'aprobado' || o.estado === 'entregado'), ent = rows.filter(o => o.estado === 'entregado');
+  const sum = (a, f) => a.reduce((s, o) => s + f(o), 0);
+  const r = {
+    n: rows.length, pend: rows.filter(o => o.estado === 'pendiente').length, apr: rows.filter(o => o.estado === 'aprobado').length,
+    ent: ent.length, rec: rows.filter(o => o.estado === 'rechazado').length,
+    litSol: sum(rows, o => o.litros), litAp: sum(fact, o => o.litros), litEnt: sum(ent, o => o.litros),
+    fact: sum(fact, o => o.total), factEnt: sum(ent, o => o.total), porEnt: sum(rows.filter(o => o.estado === 'aprobado'), o => o.total),
+    porVal: sum(rows.filter(o => o.estado === 'pendiente'), o => o.total), devol: sum(rows.filter(o => o.estado === 'rechazado'), o => o.total),
+    agua: sum(fact, o => o.agua), limp: sum(fact, o => o.limp), conLimp: fact.filter(o => o.serv === 'al').length, nFact: fact.length
+  };
+  r.tasa = (r.nFact + r.rec) ? r.nFact / (r.nFact + r.rec) : null;
+  r.ticket = r.nFact ? r.fact / r.nFact : 0; r.litProm = r.nFact ? r.litAp / r.nFact : 0;
+  return r;
+}
+function groupBy(rows, keyFn) {
+  const m = {};
+  rows.forEach(o => { const k = keyFn(o); if (k == null) return; (m[k] = m[k] || []).push(o); });
+  return Object.keys(m).sort().map(k => ({k, rows: m[k], a: agg(m[k])}));
+}
+function reportData() {
+  const rows = reportRows(), a = agg(rows), base = $('r-base').value;
+  const zonas = ZONES.map(z => ({k: z.nombre, rows: rows.filter(o => o.zona === z.id)})).map(g => ({k: g.k, a: agg(g.rows)})).filter(g => g.a.n);
+  const dias = groupBy(rows, o => { const s = base === 'prog' ? o.prog : o.creado; return s ? dayKey(s) : null; });
+  return {rows, a, zonas, dias, base};
+}
+function bars(items, fmt) {
+  const max = Math.max(1, ...items.map(i => i.v));
+  return '<div class="bars">' + items.map(i => '<div class="bar"><span>' + esc(i.k) + '</span><div class="track"><div class="fill" style="width:' + (i.v / max * 100) + '%"></div></div><span class="v">' + fmt(i.v) + '</span></div>').join('') + '</div>';
+}
+function initReportes() {
+  $('r-zona').innerHTML = '<option value="">Todos</option>' + ZONES.map(z => '<option value="' + z.id + '">' + esc(z.nombre) + '</option>').join('');
+}
+function renderReportes() {
+  const D = reportData(), a = D.a, out = $('r-out');
+  if (!D.rows.length) { out.innerHTML = '<div class="empty">Ningún pedido coincide con estos filtros.</div>'; return; }
+  const kp = (t, v, e, c) => '<div class="kpi ' + (c || '') + '"><small>' + t + '</small><b>' + v + '</b><em>' + (e || '&nbsp;') + '</em></div>';
+  let h = '<div class="kpis">' +
+    kp('Monto facturado', money(a.fact), a.nFact + ' pedidos aceptados o entregados', 'hl') +
+    kp('Litros entregados', lit(a.litEnt), lit(a.litAp - a.litEnt) + ' por entregar', 'hl') +
+    kp('Pedidos recibidos', a.n, a.pend + ' en revisión') +
+    kp('Tasa de aprobación', a.tasa == null ? 'Sin datos' : Math.round(a.tasa * 100) + '%', a.rec + ' rechazados') +
+    kp('Ticket promedio', money(a.ticket), lit(a.litProm) + ' por pedido') +
+    kp('Con limpieza de cilindro', a.nFact ? Math.round(a.conLimp / a.nFact * 100) + '%' : '0%', money(a.limp) + ' en limpieza') +
+    kp('Cobrado y entregado', money(a.factEnt), money(a.porEnt) + ' por entregar') +
+    kp('Pagos por validar', money(a.porVal), a.pend + ' pedidos') +
+    kp('A devolver por rechazos', money(a.devol), a.rec + ' pedidos', a.devol ? 'warnk' : '') + '</div>';
+  h += '<div class="two"><div class="card"><h3>Litros aceptados por sector</h3>' + bars(D.zonas.map(z => ({k: z.k, v: z.a.litAp})), lit) + '</div>' +
+    '<div class="card"><h3>Monto facturado por día</h3>' + bars(D.dias.map(d => ({k: new Date(d.k + 'T00:00').toLocaleDateString('es-PE', {weekday:'short', day:'numeric', month:'short'}), v: d.a.fact})), money) + '</div></div>';
+  h += '<h3>Resumen por sector</h3><div class="tablewrap"><table><thead><tr><th>Sector</th><th class="r">Pedidos</th><th class="r">Aceptados</th><th class="r">Entregados</th><th class="r">Rechazados</th><th class="r">Litros entregados</th><th class="r">Facturado</th></tr></thead><tbody>' +
+    D.zonas.map(z => '<tr><td>' + esc(z.k) + '</td><td class="r">' + z.a.n + '</td><td class="r">' + z.a.apr + '</td><td class="r">' + z.a.ent + '</td><td class="r">' + z.a.rec + '</td><td class="r">' + lit(z.a.litEnt) + '</td><td class="r">' + money(z.a.fact) + '</td></tr>').join('') +
+    '</tbody><tfoot><tr><td>Total</td><td class="r">' + a.n + '</td><td class="r">' + a.apr + '</td><td class="r">' + a.ent + '</td><td class="r">' + a.rec + '</td><td class="r">' + lit(a.litEnt) + '</td><td class="r">' + money(a.fact) + '</td></tr></tfoot></table></div>';
+  h += '<h3>Resumen por día (' + (D.base === 'prog' ? 'entrega programada' : 'fecha de registro') + ')</h3><div class="tablewrap"><table><thead><tr><th>Día</th><th class="r">Pedidos</th><th class="r">Entregados</th><th class="r">Litros entregados</th><th class="r">Facturado</th></tr></thead><tbody>' +
+    D.dias.map(d => '<tr><td>' + esc(fmtDay(d.k)) + '</td><td class="r">' + d.a.n + '</td><td class="r">' + d.a.ent + '</td><td class="r">' + lit(d.a.litEnt) + '</td><td class="r">' + money(d.a.fact) + '</td></tr>').join('') + '</tbody></table></div>';
+  h += '<h3>Detalle de pedidos</h3><div class="tablewrap"><table><thead><tr><th>Código</th><th>Poblador</th><th>Sector</th><th>Servicio</th><th class="r">Litros</th><th class="r">Total</th><th>Estado</th><th>Entrega</th></tr></thead><tbody>' +
+    D.rows.slice().sort((x, y) => x.id - y.id).map(o => '<tr><td>' + esc(o.codigo) + '</td><td>' + esc(o.nombre) + '</td><td>' + esc(zoneById(o.zona).nombre) + '</td><td>' + (o.serv === 'al' ? 'Con limpieza' : 'Solo agua') + '</td><td class="r">' + o.litros.toLocaleString('es-PE') + '</td><td class="r">' + money(o.total) + '</td><td><span class="badge b-' + o.estado + '">' + ESTADO[o.estado] + '</span></td><td>' + (o.prog ? esc(fmtDT(o.prog)) : '—') + '</td></tr>').join('') + '</tbody></table></div>';
+  out.innerHTML = h;
+}
+['r-base','r-desde','r-hasta','r-zona','r-serv','r-estado'].forEach(id => $(id).addEventListener('input', renderReportes));
+$('r-clear').addEventListener('click', () => {
+  ['r-desde','r-hasta','r-zona','r-serv','r-estado'].forEach(id => { $(id).value = ''; }); $('r-base').value = 'creado'; renderReportes();
+});
+
+/* ---------- PDF ---------- */
+let dlApi = null;
+(async () => {
+  try { dlApi = window.claude && window.claude.use ? await window.claude.use('downloads') : null; } catch (e) { dlApi = null; }
+  $('r-pdf').hidden = false; // sin capacidad de descargas (hosting propio) se usa la descarga normal del navegador
+})();
+function saveBlob(name, blob) {
+  const u = URL.createObjectURL(blob), l = document.createElement('a');
+  l.href = u; l.download = name; document.body.appendChild(l); l.click(); l.remove();
+  setTimeout(() => URL.revokeObjectURL(u), 4000);
+}
+$('r-pdf').addEventListener('click', async () => {
+  if (!window.jspdf || !window.jspdf.jsPDF) { toast('No se pudo cargar el generador de PDF. Revisa tu conexión y vuelve a intentar.'); return; }
+  const D = reportData(); if (!D.rows.length) { toast('No hay datos para exportar con estos filtros.'); return; }
+  const a = D.a, doc = new window.jspdf.jsPDF({orientation: 'landscape', unit: 'pt', format: 'a4'});
+  const W = doc.internal.pageSize.getWidth(), M = 40;
+  const mny = n => 'S/ ' + Number(n).toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+  const ltr = n => Math.round(n).toLocaleString('en-US') + ' L';
+  const clean = s => String(s);
+  doc.setFillColor(11, 107, 140); doc.rect(0, 0, W, 64, 'F');
+  doc.setTextColor(255, 255, 255); doc.setFont('helvetica', 'bold'); doc.setFontSize(20); doc.text('Aguaruta - Reporte de operacion', M, 30);
+  doc.setFont('helvetica', 'normal'); doc.setFontSize(10); doc.text('Generado el ' + new Date().toLocaleString('es-PE'), M, 48);
+  doc.setTextColor(30, 40, 45);
+  const fl = [];
+  fl.push('Fechas por: ' + (D.base === 'prog' ? 'entrega programada' : 'fecha de registro'));
+  fl.push('Desde: ' + ($('r-desde').value || 'inicio') + '  Hasta: ' + ($('r-hasta').value || 'hoy'));
+  fl.push('Sector: ' + ($('r-zona').selectedOptions[0].text) + '  Servicio: ' + ($('r-serv').selectedOptions[0].text) + '  Estado: ' + ($('r-estado').selectedOptions[0].text));
+  doc.setFontSize(10); doc.text('Filtros aplicados', M, 86); doc.setTextColor(90, 105, 112); doc.text(fl, M, 100);
+  doc.setTextColor(30, 40, 45);
+  const kp = [
+    ['Monto facturado', mny(a.fact)], ['Litros entregados', ltr(a.litEnt)], ['Pedidos recibidos', String(a.n)], ['Tasa de aprobacion', a.tasa == null ? 'Sin datos' : Math.round(a.tasa * 100) + '%'],
+    ['Litros aceptados', ltr(a.litAp)], ['Cobrado y entregado', mny(a.factEnt)], ['Por entregar', mny(a.porEnt)], ['Pagos por validar', mny(a.porVal)],
+    ['Ticket promedio', mny(a.ticket)], ['Ingreso por agua', mny(a.agua)], ['Ingreso por limpieza', mny(a.limp)], ['A devolver por rechazos', mny(a.devol)]
+  ];
+  const kb = []; for (let i = 0; i < kp.length; i += 4) kb.push(kp.slice(i, i + 4).flat());
+  doc.autoTable({startY: 136, head: [['Indicador', 'Valor', 'Indicador', 'Valor', 'Indicador', 'Valor', 'Indicador', 'Valor']], body: kb, theme: 'grid', styles: {fontSize: 9, cellPadding: 5}, headStyles: {fillColor: [11, 107, 140]}, columnStyles: {1: {fontStyle: 'bold'}, 3: {fontStyle: 'bold'}, 5: {fontStyle: 'bold'}, 7: {fontStyle: 'bold'}}, margin: {left: M, right: M}});
+  doc.autoTable({startY: doc.lastAutoTable.finalY + 20, head: [['Sector', 'Pedidos', 'Aceptados', 'Entregados', 'Rechazados', 'Litros entregados', 'Facturado']],
+    body: D.zonas.map(z => [z.k, z.a.n, z.a.apr, z.a.ent, z.a.rec, ltr(z.a.litEnt), mny(z.a.fact)]),
+    foot: [['Total', a.n, a.apr, a.ent, a.rec, ltr(a.litEnt), mny(a.fact)]], showFoot: 'lastPage',
+    styles: {fontSize: 9, cellPadding: 4}, headStyles: {fillColor: [11, 107, 140]}, footStyles: {fillColor: [220, 232, 236], textColor: [30, 40, 45]}, columnStyles: {1: {halign: 'right'}, 2: {halign: 'right'}, 3: {halign: 'right'}, 4: {halign: 'right'}, 5: {halign: 'right'}, 6: {halign: 'right'}}, margin: {left: M, right: M}});
+  doc.autoTable({startY: doc.lastAutoTable.finalY + 20, head: [['Dia', 'Pedidos', 'Entregados', 'Litros entregados', 'Facturado']],
+    body: D.dias.map(d => [d.k, d.a.n, d.a.ent, ltr(d.a.litEnt), mny(d.a.fact)]),
+    styles: {fontSize: 9, cellPadding: 4}, headStyles: {fillColor: [11, 107, 140]}, columnStyles: {1: {halign: 'right'}, 2: {halign: 'right'}, 3: {halign: 'right'}, 4: {halign: 'right'}}, margin: {left: M, right: M}});
+  doc.addPage();
+  doc.setFont('helvetica', 'bold'); doc.setFontSize(13); doc.text('Detalle de pedidos', M, 44);
+  doc.autoTable({startY: 56, head: [['Codigo', 'Poblador', 'Sector', 'Servicio', 'Litros', 'Total', 'Estado', 'Entrega programada', 'Pago']],
+    body: D.rows.slice().sort((x, y) => x.id - y.id).map(o => [o.codigo, clean(o.nombre), zoneById(o.zona).nombre, o.serv === 'al' ? 'Con limpieza' : 'Solo agua', ltr(o.litros), mny(o.total), ESTADO[o.estado], o.prog ? new Date(o.prog).toLocaleString('es-PE', {day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false}) : '-', o.pago.metodo + ' ' + o.pago.op]),
+    styles: {fontSize: 8, cellPadding: 3}, headStyles: {fillColor: [11, 107, 140]}, columnStyles: {4: {halign: 'right'}, 5: {halign: 'right'}}, margin: {left: M, right: M}});
+  const pages = doc.internal.getNumberOfPages();
+  for (let i = 1; i <= pages; i++) { doc.setPage(i); doc.setFontSize(8); doc.setTextColor(120, 130, 135); doc.text('Aguaruta - Prototipo   |   Pagina ' + i + ' de ' + pages, W - M, doc.internal.pageSize.getHeight() - 20, {align: 'right'}); }
+  try {
+    const fname = 'reporte-aguaruta-' + dayKey(new Date()) + '.pdf';
+    if (dlApi) await dlApi.save({filename: fname, data: doc.output('blob')}); else saveBlob(fname, doc.output('blob'));
+    toast('Reporte listo.');
+  } catch (e) { if (!e || e.code !== 'declined') toast('No se pudo guardar el PDF en esta vista.'); }
+});
+
+/* ============================== Arranque ============================== */
+$('reset').addEventListener('click', () => {
+  openModal('<h3 id="modal-title">Restablecer datos de ejemplo</h3><p class="muted">Se borrarán los pedidos y las tarifas que cambiaste en este navegador y volverán los datos de ejemplo.</p><div class="btns"><button class="btn danger" id="m-ok" type="button">Restablecer</button><button class="btn" id="m-cancel" type="button">Cancelar</button></div>');
+  $('m-cancel').addEventListener('click', closeModal);
+  $('m-ok').addEventListener('click', () => { S = seed(); save(); closeModal(); $('rt-date').value = ''; $('mp-q').value = ''; toast('Datos de ejemplo restablecidos.'); refresh(); });
+});
+S = load(); if (!S.session) S.session = {tel: ''}; if (!S.ui) S.ui = {role: 'poblador'};
+initSolicitar(); initReportes();
+show(location.hash.slice(1));
+})();
+</script>
+
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
