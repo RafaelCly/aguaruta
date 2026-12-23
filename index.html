@@ -217,7 +217,7 @@ tfoot td{font-weight:700;background:var(--paper)}
 .tabs button:hover{color:var(--ink)}
 
 /* Acceso */
-.auth{min-height:100%;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr)}
+.auth{min-height:100vh;min-height:100dvh;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr)}
 .auth-hero{background:var(--hero);color:#fff;padding:44px 56px 0;display:flex;flex-direction:column;gap:26px;overflow:hidden}
 .auth-hero .brand{color:#fff}
 .auth-hero .brand svg path:first-child{fill:#4db8dd}
@@ -331,9 +331,12 @@ button.kpi:hover{border-color:var(--water)}
         <button class="btn primary wide" type="submit">Crear cuenta de poblador</button>
       </form>
       <div class="demo">
-        <span class="lbl">Cuentas de prueba, contraseña <b>agua2026</b></span>
-        <button class="chip" type="button" data-demo="987654321">Entrar como poblador <span>987654321</span></button>
-        <button class="chip" type="button" data-demo="distribuidor">Entrar como distribuidor <span>distribuidor</span></button>
+        <span class="lbl">Cuentas de prueba con datos de ejemplo, contraseña <b>agua2026</b></span>
+        <button class="chip" type="button" data-demo="987654321">Rosa Quispe, pedido en revisión <span>987654321</span></button>
+        <button class="chip" type="button" data-demo="943210567">Carmen Huaranca, pedido aceptado <span>943210567</span></button>
+        <button class="chip" type="button" data-demo="976112233">Hilda Condori, pedido entregado <span>976112233</span></button>
+        <button class="chip" type="button" data-demo="954321876">Mario Ccori, sin pedido aceptado <span>954321876</span></button>
+        <button class="chip" type="button" data-demo="distribuidor">Distribuidor, administra el reparto <span>distribuidor</span></button>
       </div>
     </div>
   </section>
@@ -949,7 +952,10 @@ async function ensureUsers() {
   if (!Array.isArray(S.users)) S.users = [];
   const demo = [
     {id: 'u-dist', role: 'distribuidor', nombre: 'Distribuidora Aguaruta', user: 'distribuidor', tel: ''},
-    {id: 'u-demo', role: 'poblador', nombre: 'Rosa Quispe Huamán', user: '', tel: '987654321'}
+    {id: 'u-demo', role: 'poblador', nombre: 'Rosa Quispe Huamán', user: '', tel: '987654321'},
+    {id: 'u-p2', role: 'poblador', nombre: 'Carmen Huaranca Rojas', user: '', tel: '943210567'},
+    {id: 'u-p3', role: 'poblador', nombre: 'Hilda Condori Pacco', user: '', tel: '976112233'},
+    {id: 'u-p4', role: 'poblador', nombre: 'Mario Ccori Apaza', user: '', tel: '954321876'}
   ];
   for (const d of demo) if (!S.users.some(u => u.id === d.id)) { d.pw = await hashPw(DEMO_PW); S.users.push(d); }
   save();
